@@ -1,19 +1,8 @@
-// Lead capture: contact enquiries and newsletter sign-ups.
-// In "mock" mode (Phase 1) nothing leaves the browser. Set VITE_API_MODE=live once the API exists.
-import { API_MODE, mockDelay, request } from './http';
+// Lead capture: contact enquiries and newsletter sign-ups. Never cached.
+// Errors are ApiError instances; validation failures expose `fieldErrors`.
+import { request } from './http';
 
-export async function submitEnquiry(enquiry) {
-  if (API_MODE === 'mock') {
-    await mockDelay();
-    return { ok: true, mock: true };
-  }
-  return request('/enquiries', { method: 'POST', body: enquiry });
-}
+export const submitEnquiry = (enquiry) => request('/enquiries', { method: 'POST', body: enquiry }).then((r) => r.data);
 
-export async function subscribeNewsletter(email) {
-  if (API_MODE === 'mock') {
-    await mockDelay(400);
-    return { ok: true, mock: true };
-  }
-  return request('/newsletter', { method: 'POST', body: { email } });
-}
+export const subscribeNewsletter = (email) =>
+  request('/newsletter', { method: 'POST', body: { email } }).then((r) => r.data);

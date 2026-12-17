@@ -1,18 +1,34 @@
 // Thin fetch wrapper used by every service. All API calls go through here so that
 // base URL, JSON handling, timeouts and error shape are defined in one place.
+//
+// API contract: success → `{ data, meta? }`; failure → `{ error: { code, message, details? } }`
+// where `details` is `[{ field, message }]` for validation errors.
 
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
-export const API_MODE = import.meta.env.VITE_API_MODE === 'live' ? 'live' : 'mock';
 
 export class ApiError extends Error {
-  constructor(message, { status = 0, details } = {}) {
+  constructor(message, { status = 0, code = 'NETWORK_ERROR', details } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code;
     this.details = details;
+  }
+
+  /** `{ field: message }` for validation errors (first message per field). */
+  get fieldErrors() {
+    const out = {};
+    for (const d of this.details ?? []) if (d?.field && !out[d.field]) out[d.field] = d.message;
+    return out;
   }
 }
 
+const FALLBACK_MESSAGES = {
+  429: 'Too many requests — please wait a few minutes and try again.',
+  500: 'Something went wrong on our side. Please try again shortly.',
+};
+
+/** Performs a request and returns the parsed `{ data, meta }` envelope. */
 export async function request(path, { method = 'GET', body, signal, timeout = 15000 } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeout);
@@ -28,21 +44,22 @@ export async function request(path, { method = 'GET', body, signal, timeout = 15
       credentials: 'same-origin',
     });
     const isJson = res.headers.get('content-type')?.includes('application/json');
-    const payload = isJson ? await res.json() : null;
+    const payload = isJson ? await res.json().catch(() => null) : null;
     if (!res.ok) {
-      throw new ApiError(payload?.message || `Request failed (${res.status})`, { status: res.status, details: payload?.errors });
+      const e = payload?.error;
+      const message = (res.status === 429 && FALLBACK_MESSAGES[429]) || e?.message || FALLBACK_MESSAGES[res.status >= 500 ? 500 : 0] || `Request failed (${res.status})`;
+      throw new ApiError(message, { status: res.status, code: e?.code || `HTTP_${res.status}`, details: e?.details });
     }
-    return payload;
+    return payload ?? { data: null };
   } catch (err) {
     if (err instanceof ApiError) throw err;
-    if (err?.name === 'TimeoutError') throw new ApiError('The server took too long to respond. Please try again.');
-    if (err?.name === 'AbortError') throw err;
+    if (signal?.aborted) throw err; // caller cancelled (e.g. navigation) — let the router ignore it
+    if (err?.name === 'TimeoutError' || controller.signal.reason?.name === 'TimeoutError') {
+      throw new ApiError('The server took too long to respond. Please try again.', { code: 'TIMEOUT' });
+    }
     throw new ApiError('Could not reach the server. Check your connection and try again.');
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
   }
 }
-
-/** Simulated latency for mock mode, so loading states are exercised during development. */
-export const mockDelay = (ms = 600) => new Promise((r) => setTimeout(r, ms));

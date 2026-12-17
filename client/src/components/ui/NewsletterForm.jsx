@@ -18,11 +18,11 @@ export function NewsletterForm({ className = '' }) {
     }
     setStatus({ state: 'loading', message: '' });
     try {
-      const res = await subscribeNewsletter(email);
+      await subscribeNewsletter(email);
       form.reset();
-      setStatus({ state: 'done', message: res?.mock ? "Thanks! You're on the list (demo mode — nothing was sent)." : "Thanks! You're on the list." });
+      setStatus({ state: 'done', message: "Thanks! You're on the list." });
     } catch (err) {
-      setStatus({ state: 'error', message: err.message });
+      setStatus({ state: 'error', message: err.fieldErrors?.email || err.message || 'Something went wrong. Please try again.' });
     }
   }
 
@@ -35,7 +35,7 @@ export function NewsletterForm({ className = '' }) {
           {status.state === 'loading' ? 'Subscribing…' : 'Subscribe'}
         </button>
       </form>
-      <p className="nl-msg" role="status">{status.message}</p>
+      <p className={`nl-msg${status.state === 'error' ? ' error' : ''}`} role="status">{status.message}</p>
     </div>
   );
 }

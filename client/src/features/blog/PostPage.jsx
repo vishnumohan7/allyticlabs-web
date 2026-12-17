@@ -2,12 +2,12 @@ import { useMemo, useRef, useState } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { getPost } from '@/services/content';
 import { imageUrl } from '@/lib/images';
-import { formatDate, slugify } from '@/lib/format';
+import { readTime, slugify } from '@/lib/format';
 import { useScrollFrame } from '@/hooks/useScrollFrame';
 import { Breadcrumbs } from '@/components/ui/PageHero';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { Seo } from '@/components/ui/Seo';
-import { PostCard } from './PostCards';
+import { PostCard, PostDate } from './PostCards';
 import './blog.css';
 
 export async function loader({ params }) {
@@ -31,7 +31,7 @@ function CopyLinkButton() {
 
 export default function PostPage() {
   const { post, related } = useLoaderData();
-  const sections = useMemo(() => post.body.map((b) => ({ ...b, id: slugify(b.heading) })), [post]);
+  const sections = useMemo(() => (post.body ?? []).map((b) => ({ ...b, id: slugify(b.heading) })), [post]);
   const progress = useRef(null);
   const article = useRef(null);
   const toc = useRef(null);
@@ -66,8 +66,8 @@ export default function PostPage() {
               <h1>{post.title}</h1>
               <div className="meta-row">
                 <span>{post.category}</span><span aria-hidden="true">·</span>
-                <span>{post.sample ? 'Sample post' : <time dateTime={post.date}>{formatDate(post.date)}</time>}</span><span aria-hidden="true">·</span>
-                <span>{post.readTime}</span><span aria-hidden="true">·</span>
+                <span>{post.isSample ? 'Sample post' : <PostDate post={post} />}</span><span aria-hidden="true">·</span>
+                <span>{readTime(post.readMinutes)}</span><span aria-hidden="true">·</span>
                 <span>AllyticLabs team</span>
               </div>
             </div>
@@ -84,7 +84,7 @@ export default function PostPage() {
           {sections.map((s) => <Link key={s.id} to={`#${s.id}`}>{s.heading}</Link>)}
         </nav>
         <article className="prose" ref={article}>
-          {post.sample && <p className="note">Placeholder article text to show the layout. Replace it with your published post.</p>}
+          {post.isSample && <p className="note">Placeholder article text to show the layout. Replace it with your published post.</p>}
           {sections.map((s) => (
             <section key={s.id} aria-labelledby={s.id}>
               <h2 id={s.id}>{s.heading}</h2>

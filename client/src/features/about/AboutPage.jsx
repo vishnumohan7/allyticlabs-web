@@ -1,6 +1,7 @@
 import { useRef } from 'react';
-import { Link } from 'react-router';
-import { ABOUT_STATS, MANIFESTO, PILLARS, TEAM, VALUES } from '@/content/about';
+import { Link, useLoaderData } from 'react-router';
+import { ABOUT_STATS, MANIFESTO, PILLARS, VALUES } from '@/content/about';
+import { getTeam } from '@/services/content';
 import { imageUrl } from '@/lib/images';
 import { pad2 } from '@/lib/format';
 import { useScrollFrame } from '@/hooks/useScrollFrame';
@@ -13,20 +14,26 @@ import { Seo } from '@/components/ui/Seo';
 import { StarIcon } from '@/components/ui/icons';
 import './about.css';
 
-const OUTER = TEAM.slice(0, 5);
-const INNER = TEAM.slice(5);
 const WORDS = MANIFESTO.split(' ');
 
-function Orbit() {
+// The team is the page's main content (hero orbit, grid, careers block), so it's awaited:
+// the page appears complete instead of shifting in three places.
+export async function loader() {
+  return { team: await getTeam() };
+}
+
+function Orbit({ team }) {
+  const outer = team.slice(0, 5);
+  const inner = team.slice(5);
   const face = (member, i, n, distance) => (
-    <div className="face" key={`${member.img}`} style={{ '--a': `${(360 / n) * i}deg`, '--d': distance }}>
+    <div className="face" key={member.id} style={{ '--a': `${(360 / n) * i}deg`, '--d': distance }}>
       <span><img src={imageUrl(member.img)} alt="" width="76" height="76" decoding="async" /></span>
     </div>
   );
   return (
     <div className="orbit" aria-hidden="true">
-      <div className="ring">{OUTER.map((m, i) => face(m, i, OUTER.length, 'var(--R)'))}</div>
-      <div className="ring r2">{INNER.map((m, i) => face(m, i, INNER.length, 'calc(var(--R) * .56)'))}</div>
+      <div className="ring">{outer.map((m, i) => face(m, i, outer.length, 'var(--R)'))}</div>
+      {inner.length > 0 && <div className="ring r2">{inner.map((m, i) => face(m, i, inner.length, 'calc(var(--R) * .56)'))}</div>}
       <div className="core"><LogoMark /></div>
     </div>
   );
@@ -51,7 +58,7 @@ function Manifesto() {
   );
 }
 
-function Team() {
+function Team({ team }) {
   const grid = useRef(null);
   const onMove = (e) => {
     const r = grid.current.getBoundingClientRect();
@@ -64,16 +71,20 @@ function Team() {
   };
   return (
     <div className="team" ref={grid} onPointerMove={onMove} onPointerLeave={onLeave}>
-      {TEAM.map((m, k) => {
+      {team.map((m, k) => {
         const delay = `${(k % 4) * 90}ms`;
         return (
-          <Reveal as="article" className="tm" key={m.img} style={{ transitionDelay: delay }} tabIndex={0}>
+          <Reveal as="article" className="tm" key={m.id} style={{ transitionDelay: delay }} tabIndex={0}>
             <div className="photo" style={{ transitionDelay: delay }}>
               <img src={imageUrl(m.img)} alt={`Portrait of ${m.name}`} width="600" height="750" loading="lazy" decoding="async" />
               <div className="bio">
                 {m.bio}
-                <br />
-                <a href={m.linkedin} aria-label={`${m.name} on LinkedIn`}>LinkedIn ↗</a>
+                {m.linkedinUrl && (
+                  <>
+                    <br />
+                    <a href={m.linkedinUrl} target="_blank" rel="noopener noreferrer" aria-label={`${m.name} on LinkedIn`}>LinkedIn ↗</a>
+                  </>
+                )}
               </div>
             </div>
             <div className="meta">
@@ -88,6 +99,7 @@ function Team() {
 }
 
 export default function AboutPage() {
+  const { team } = useLoaderData();
   return (
     <>
       <Seo title="About us" />
@@ -102,7 +114,7 @@ export default function AboutPage() {
               <Link to="/#contact" className="btn btn-ghost">Work with us</Link>
             </div>
           </div>
-          <Orbit />
+          <Orbit team={team} />
         </div>
       </PageHero>
 
@@ -134,7 +146,7 @@ export default function AboutPage() {
             title="The faces behind the work."
             aside={<Reveal as="p" className="lead" style={{ maxWidth: 380, fontSize: 16 }}>Hover over a profile to learn more. Placeholder profiles: add each team member&apos;s photo, name, role and bio.</Reveal>}
           />
-          <Team />
+          <Team team={team} />
         </div>
       </section>
 
@@ -181,7 +193,7 @@ export default function AboutPage() {
               </div>
             </div>
             <div className="mini-faces" aria-hidden="true">
-              {TEAM.slice(0, 4).map((m) => <img key={m.img} src={imageUrl(m.img)} alt="" width="84" height="84" loading="lazy" decoding="async" />)}
+              {team.slice(0, 4).map((m) => <img key={m.id} src={imageUrl(m.img)} alt="" width="84" height="84" loading="lazy" decoding="async" />)}
               <span className="plus">+</span>
             </div>
           </Reveal>

@@ -58,7 +58,7 @@ export default function SolutionPage() {
         <div className="wrap">
           <SectionHead eyebrow="Key capabilities" title="What's included." />
           <div className="cap-grid">
-            {s.capabilities.map(([title, text], k) => (
+            {s.capabilities.map(({ title, text }, k) => (
               <Reveal className="cap" delay={k % 2} key={title}>
                 <span className="ic">{pad2(k + 1)}</span>
                 <h3>{title}</h3>
@@ -90,7 +90,7 @@ export default function SolutionPage() {
             <Reveal as="span" className="eyebrow">Use cases</Reveal>
             <Reveal as="h2" className="h2" delay={1} style={{ margin: '14px 0 36px' }}>Where it makes a difference.</Reveal>
             <div className="uses">
-              {s.useCases.map(([title, text]) => (
+              {s.useCases.map(({ title, text }) => (
                 <Reveal className="use" key={title}><h3>{title}</h3><p>{text}</p></Reveal>
               ))}
             </div>

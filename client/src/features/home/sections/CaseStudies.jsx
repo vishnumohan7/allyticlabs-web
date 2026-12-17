@@ -1,14 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { CASE_STUDIES } from '@/content/site';
 import { imageUrl } from '@/lib/images';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { ChevronIcon } from '@/components/ui/icons';
+import { Deferred } from '@/components/ui/Deferred';
 
 const GAP = 20;
 
-export function CaseStudies() {
+/** @param {{ items: Promise<Array> }} props  case studies from the API (streamed) */
+export function CaseStudies({ items }) {
   const track = useRef(null);
 
   const scrollByCard = (dir) => {
@@ -82,22 +83,26 @@ export function CaseStudies() {
         />
       </div>
       <div className="car" ref={track}>
-        {CASE_STUDIES.map((c, i) => (
-          <Reveal as="article" className="case" delay={i} key={c.title}>
-            <div className="im">
-              <img src={imageUrl(c.img)} alt={c.alt} width="1200" height="800" loading="lazy" decoding="async" draggable="false" />
-            </div>
-            <div className="bd">
-              <span className="eyebrow">{c.category}</span>
-              <h3>{c.title}</h3>
-              <p>{c.text}</p>
-              <div className="meta">
-                <b className="ph">{c.result}</b>
-                <span className="arrow-link" title="Case study page coming soon">View case <span aria-hidden="true">↗</span></span>
-              </div>
-            </div>
-          </Reveal>
-        ))}
+        <Deferred resolve={items} label="case studies" fallback={<CasePlaceholders />}>
+          {(list) =>
+            list.map((c, i) => (
+              <Reveal as="article" className="case" delay={Math.min(i, 3)} key={c.slug}>
+                <div className="im">
+                  <img src={imageUrl(c.img)} alt={c.imgAlt} width="1200" height="800" loading="lazy" decoding="async" draggable="false" />
+                </div>
+                <div className="bd">
+                  <span className="eyebrow">{c.category}</span>
+                  <h3>{c.title}</h3>
+                  <p>{c.summary}</p>
+                  <div className="meta">
+                    <b className="ph">{c.result}</b>
+                    <span className="arrow-link" title="Case study page coming soon">View case <span aria-hidden="true">↗</span></span>
+                  </div>
+                </div>
+              </Reveal>
+            ))
+          }
+        </Deferred>
         <Reveal as="article" className="case cta" delay={3}>
           <span className="eyebrow">Your project</span>
           <h3>Could be next.</h3>
@@ -107,4 +112,9 @@ export function CaseStudies() {
       </div>
     </section>
   );
+}
+
+/** Card-sized blanks so the carousel doesn't jump when the data arrives. */
+function CasePlaceholders() {
+  return [0, 1, 2].map((i) => <div key={i} className="case case-ph" aria-hidden="true" />);
 }

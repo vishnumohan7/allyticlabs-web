@@ -1,5 +1,5 @@
 // Company-wide and home page content.
-// Phase 2: items marked (API) move to MongoDB and are served by the Express API.
+// Static marketing copy only — case studies, testimonials, solutions, posts and team come from the API.
 
 export const COMPANY = {
   name: 'AllyticLabs',
@@ -60,7 +60,7 @@ export const SERVICES = [
   { title: 'Cyber Security', text: 'Resilient, threat-aware protection for your systems and data.', icon: 'M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6zM9 12l2 2 4-4' },
 ];
 
-// Options in the contact form "Service" select (must match the API's allowed values in Phase 2).
+// Options in the contact form "Service" select (must match SERVICE_OPTIONS in server/src/modules/leads/leads.schemas.js).
 export const SERVICE_OPTIONS = ['Artificial Intelligence', 'Machine Learning', 'Software Development', 'Web Development', 'App Development', 'Cyber Security', 'Digital Marketing'];
 
 export const SPOTLIGHT_POINTS = ['Predictive analytics & forecasting', 'Process automation', 'AI features in mobile apps', 'Custom ML models on your data', 'Real-time business dashboards', 'Secure, scalable deployment'];
@@ -72,22 +72,9 @@ export const PROCESS_STEPS = [
   { title: 'Scale', text: 'Launch, monitor and keep improving as your users and business grow.', img: 'step-scale.jpg', alt: 'Bar chart with a rising trend line' },
 ];
 
-// (API) case studies
-export const CASE_STUDIES = [
-  { category: 'Web development', title: 'Bronze & Brass website', text: 'A professional, clean brand website designed to showcase products and build trust with new customers.', img: 'case-web.jpg', alt: 'Website design in warm bronze tones shown in a browser window', result: '[KEY RESULT]' },
-  { category: 'App development', title: 'Shopify app', text: 'A practical, responsive Shopify app that solved a real workflow problem for a growing online store.', img: 'case-app.jpg', alt: 'Two phone screens showing a shopping app', result: '[KEY RESULT]' },
-  { category: 'AI & analytics', title: '[Your next AI project]', text: 'Space for an upcoming AI or machine learning case study.', img: 'case-ai.jpg', alt: 'AI analytics dashboard illustration', result: '[KEY RESULT]' },
-];
-
 export const INDUSTRY_ROWS = [
   ['Healthcare & Life Sciences', 'Manufacturing', 'Banking & Financial Services', 'Insurance'],
   ['Retail & e-Commerce', 'Real Estate', 'Public Sector', 'Private Sector'],
-];
-
-// (API) testimonials
-export const TESTIMONIALS = [
-  { quote: 'A professional, clean website that represents our brand exactly as we wanted.', name: 'Arun', role: 'CEO, Bronze & Brass' },
-  { quote: 'A practical, responsive Shopify app that solved the problem we brought to them.', name: 'Jerry Johnson', role: 'Shopify app client' },
 ];
 
 export const BANNER_CHECKS = ['AI & ML', 'Web & mobile apps', 'Custom software', 'Cyber security'];

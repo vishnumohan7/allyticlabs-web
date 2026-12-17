@@ -1,52 +1,71 @@
-// Content service: the single source of data for route loaders.
-// Phase 1 reads local modules; Phase 2 swaps these bodies for `request('/solutions')` etc.
-// Components never import content for API-backed collections directly, so the switch touches only this file.
+// Content service: the single source of data for route loaders. Every function returns plain
+// data shaped for the UI and hides the HTTP details (paths, envelopes, 404 → null).
+//
+// Results are kept in a small in-memory cache so moving between pages doesn't refetch the
+// same content, and concurrent callers share one in-flight request. The cache stores the
+// final (selected) promise, so a cached call returns the *same* promise object — <Await>
+// then renders it synchronously instead of flashing a placeholder. Failures are evicted
+// immediately so a retry really retries.
 
-import { SOLUTIONS } from '@/content/solutions';
+import { ApiError, request } from './http';
 
-// Posts live in their own chunk and are only downloaded when a page needs them.
-const loadPosts = () => import('@/content/posts').then((m) => m.POSTS);
+const TTL_MS = 5 * 60 * 1000;
+const MAX_ENTRIES = 50;
+const cache = new Map(); // path -> { at, promise }
 
-// Strip the article body for list views (keeps payloads small once this comes from the API).
-const toSummary = ({ body, ...meta }) => meta;
-const sortByDateDesc = (a, b) => (b.date || '').localeCompare(a.date || '');
+function cached(path, select) {
+  const hit = cache.get(path);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.promise;
 
-export async function getSolutions() {
-  return SOLUTIONS;
+  const promise = request(path)
+    .then(select)
+    .catch((err) => {
+      if (cache.get(path)?.promise === promise) cache.delete(path);
+      throw err;
+    });
+  cache.set(path, { at: Date.now(), promise });
+  if (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value);
+  return promise;
 }
 
-export async function getSolution(slug) {
-  const index = SOLUTIONS.findIndex((s) => s.slug === slug);
-  if (index === -1) return null;
-  const n = SOLUTIONS.length;
-  return {
-    solution: SOLUTIONS[index],
-    index,
-    prev: SOLUTIONS[(index + n - 1) % n],
-    next: SOLUTIONS[(index + 1) % n],
-    related: SOLUTIONS.filter((s) => s.slug !== slug).slice(0, 3),
-  };
-}
+/** Resolves to null for 404s; rethrows anything else. */
+const orNull = (promise) =>
+  promise.catch((err) => {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  });
 
-/** Post list without article bodies (what the blog index and cards need). */
-export async function getPosts() {
-  const posts = await loadPosts();
-  return posts.map(toSummary).sort(sortByDateDesc);
-}
+const qs = (params) => {
+  const search = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') search.set(k, String(v));
+  const s = search.toString();
+  return s ? `?${s}` : '';
+};
 
-export async function getFeaturedPost() {
-  const posts = await getPosts();
-  return posts.find((p) => p.featured) ?? posts[0] ?? null;
-}
+/* ---------- Solutions ---------- */
 
-export async function getPost(slug) {
-  const posts = await loadPosts();
-  const post = posts.find((p) => p.slug === slug);
-  if (!post) return null;
-  const related = posts
-    .filter((p) => p.slug !== slug)
-    .sort((a, b) => (b.category === post.category) - (a.category === post.category))
-    .slice(0, 3)
-    .map(toSummary);
-  return { post, related };
-}
+export const getSolutions = () => cached('/solutions', (r) => r.data);
+
+/** `{ solution, index, prev, next, related }` or null. */
+export const getSolution = (slug) =>
+  orNull(cached(`/solutions/${encodeURIComponent(slug)}`, (r) => ({ solution: r.data, ...r.meta })));
+
+/* ---------- Posts ---------- */
+
+export const POSTS_PAGE_SIZE = 9;
+
+/** `{ posts, page, pages, total, categories }` for the blog index. */
+export const getPosts = ({ category, q, page = 1, limit = POSTS_PAGE_SIZE } = {}) =>
+  cached(`/posts${qs({ category, q, page: page > 1 ? page : undefined, limit })}`, ({ data, meta }) => ({ posts: data, ...meta }));
+
+export const getFeaturedPost = () => cached('/posts?featured=true&limit=1', (r) => r.data[0] ?? null);
+
+/** `{ post, related }` or null. */
+export const getPost = (slug) =>
+  orNull(cached(`/posts/${encodeURIComponent(slug)}`, (r) => ({ post: r.data, related: r.meta?.related ?? [] })));
+
+/* ---------- Small collections ---------- */
+
+export const getCaseStudies = () => cached('/case-studies', (r) => r.data);
+export const getTestimonials = () => cached('/testimonials', (r) => r.data);
+export const getTeam = () => cached('/team', (r) => r.data);

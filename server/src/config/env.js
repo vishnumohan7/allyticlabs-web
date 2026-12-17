@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { z } from 'zod';
 
 const bool = (fallback) =>
@@ -21,6 +22,7 @@ const schema = z
     DATABASE_URL: z.url().optional(),
     DATABASE_POOL_MAX: z.coerce.number().int().positive().default(10),
     DATABASE_SSL: bool(false),
+    // Folder for the embedded database, or ":memory:" for a throwaway one (smoke tests).
     PGLITE_DIR: z.string().default('.data/pglite'),
     DB_MIGRATE_ON_START: bool(true),
     DB_SEED_IF_EMPTY: z.string().optional(),
@@ -49,6 +51,7 @@ const schema = z
     ...env,
     isProd: env.NODE_ENV === 'production',
     isTest: env.NODE_ENV === 'test',
+    PGLITE_PATH: env.PGLITE_DIR === ':memory:' ? null : resolve(env.PGLITE_DIR),
     LOG_LEVEL: env.LOG_LEVEL ?? (env.NODE_ENV === 'test' ? 'silent' : env.NODE_ENV === 'production' ? 'info' : 'debug'),
     CORS_ORIGINS: env.CORS_ORIGINS.length ? env.CORS_ORIGINS : ['http://localhost:5173', 'http://localhost:4173'],
     // Seed an empty database automatically everywhere except production, unless overridden.
@@ -57,7 +60,9 @@ const schema = z
 
 /** Parses and validates environment variables. Exits with a readable message when invalid. */
 export function loadEnv(source = process.env) {
-  const result = schema.safeParse(source);
+  // Blank values (`DATABASE_URL=` in a .env file) mean "not set", not "invalid".
+  const cleaned = Object.fromEntries(Object.entries(source).filter(([, v]) => v !== undefined && String(v).trim() !== ''));
+  const result = schema.safeParse(cleaned);
   if (!result.success) {
     const issues = result.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Invalid environment configuration:\n${issues}`);

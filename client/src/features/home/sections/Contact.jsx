@@ -6,9 +6,11 @@ import { ICON_PATHS } from '@/components/ui/iconPaths';
 import { StarIcon, StrokeIcon } from '@/components/ui/icons';
 
 const EMAIL_RE = /^\S+@\S+\.\S+$/;
+const FIELDS = ['name', 'email', 'phone', 'service', 'message'];
 const EMPTY = { name: '', email: '', phone: '', service: SERVICE_OPTIONS[0], message: '', website: '' };
 
-// Same rules will be enforced server-side in Phase 2.
+// Quick client-side checks for instant feedback; the API enforces the full rules
+// (lengths, phone format, allowed services) and its field errors are shown the same way.
 function validate(values) {
   const errors = {};
   if (!values.name.trim()) errors.name = 'Please enter your name.';
@@ -44,23 +46,32 @@ function ContactForm() {
 
   async function onSubmit(e) {
     e.preventDefault();
+    const form = e.currentTarget;
+    const focusFirst = (found) => {
+      const first = FIELDS.find((f) => found[f]);
+      if (first) form.querySelector(`[name="${first}"]`)?.focus();
+    };
     const found = validate(values);
     setErrors(found);
     if (Object.keys(found).length) {
-      e.currentTarget.querySelector(`[name="${Object.keys(found)[0]}"]`)?.focus();
+      focusFirst(found);
       return;
     }
     setStatus({ state: 'loading', message: '' });
     try {
-      const res = await submitEnquiry({ ...values, name: values.name.trim(), email: values.email.trim(), message: values.message.trim() });
+      await submitEnquiry({ ...values, name: values.name.trim(), email: values.email.trim(), phone: values.phone.trim(), message: values.message.trim() });
       setValues(EMPTY);
-      setStatus({
-        state: 'done',
-        message: res?.mock
-          ? "Thanks! (Demo mode: nothing was sent yet — this form connects to the API in Phase 2.)"
-          : "Thanks! Your enquiry has been sent. Our team will get back to you within one working day.",
-      });
+      setStatus({ state: 'done', message: 'Thanks! Your enquiry has been sent. Our team will get back to you within one working day.' });
     } catch (err) {
+      // Server-side validation: show each message next to its field, like the client checks.
+      const serverErrors = Object.fromEntries(Object.entries(err.fieldErrors ?? {}).filter(([k]) => FIELDS.includes(k)));
+      if (Object.keys(serverErrors).length) {
+        setErrors(serverErrors);
+        setStatus({ state: 'error', message: 'Please check the highlighted fields.' });
+        focusFirst(serverErrors);
+        return;
+      }
+      // Rate limits, timeouts and network problems: keep the user's text so they can retry.
       setStatus({ state: 'error', message: err.message || 'Something went wrong. Please try again.' });
     }
   }
@@ -82,10 +93,10 @@ function ContactForm() {
       <Field label="Work email" name={id('email')} error={errors.email}>
         <input {...aria('email')} type="email" autoComplete="email" required />
       </Field>
-      <Field label="Phone" name={id('phone')}>
+      <Field label="Phone" name={id('phone')} error={errors.phone}>
         <input {...aria('phone')} type="tel" autoComplete="tel" />
       </Field>
-      <Field label="Service" name={id('service')}>
+      <Field label="Service" name={id('service')} error={errors.service}>
         <select {...aria('service')}>
           {SERVICE_OPTIONS.map((o) => <option key={o}>{o}</option>)}
         </select>
@@ -93,7 +104,7 @@ function ContactForm() {
       <Field label="Tell us about your project" name={id('message')} error={errors.message} full>
         <textarea {...aria('message')} rows={5} required />
       </Field>
-      {/* Honeypot: hidden from people, often filled in by bots. The API will discard submissions that include it. */}
+      {/* Honeypot: hidden from people, often filled in by bots. The API silently discards submissions that include it. */}
       <div className="hp" aria-hidden="true">
         <label htmlFor={id('website')}>Website</label>
         <input {...aria('website')} tabIndex={-1} autoComplete="off" />

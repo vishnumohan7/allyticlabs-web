@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { loadEnv } from './config/env.js';
 import { createApp } from './app.js';
 import { createDatabase } from './db/client.js';
@@ -13,7 +12,7 @@ const database = await createDatabase({
   url: env.DATABASE_URL,
   ssl: env.DATABASE_SSL,
   poolMax: env.DATABASE_POOL_MAX,
-  pgliteDir: env.DATABASE_URL ? null : resolve(env.PGLITE_DIR),
+  pgliteDir: env.DATABASE_URL ? null : env.PGLITE_PATH,
 });
 if (!env.DATABASE_URL) logger.warn(`DATABASE_URL not set — using embedded ${database.driver}. Set DATABASE_URL to use PostgreSQL.`);
 

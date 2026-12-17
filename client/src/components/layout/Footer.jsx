@@ -1,11 +1,10 @@
-import { Link } from 'react-router';
+import { Link, useRouteLoaderData } from 'react-router';
 import { COMPANY, FOOTER_COMPANY_LINKS, LEGAL_LINKS } from '@/content/site';
-import { SOLUTIONS } from '@/content/solutions';
 import { Logo } from '@/components/ui/Logo';
 import { SocialIcon } from '@/components/ui/icons';
 import { NewsletterForm } from '@/components/ui/NewsletterForm';
+import { Deferred } from '@/components/ui/Deferred';
 
-const FOOTER_SOLUTIONS = SOLUTIONS.slice(0, 5);
 const YEAR = new Date().getFullYear();
 
 // Pages that don't exist yet (`to: null`) render as inert placeholder links.
@@ -14,6 +13,8 @@ function FooterLink({ to, label }) {
 }
 
 export function Footer() {
+  // Root loader data; undefined when the root route itself errored.
+  const solutions = useRouteLoaderData('root')?.solutions;
   return (
     <footer>
       <div className="ft">
@@ -32,11 +33,17 @@ export function Footer() {
             </div>
             <div>
               <h4>Solutions</h4>
-              <ul>
-                {FOOTER_SOLUTIONS.map((s) => (
-                  <li key={s.slug}><Link to={`/solutions/${s.slug}`}>{s.title}</Link></li>
-                ))}
-              </ul>
+              {solutions && (
+                <Deferred resolve={solutions} label="solutions" compact fallback={<ul aria-busy="true" />}>
+                  {(list) => (
+                    <ul>
+                      {list.slice(0, 5).map((s) => (
+                        <li key={s.slug}><Link to={`/solutions/${s.slug}`}>{s.title}</Link></li>
+                      ))}
+                    </ul>
+                  )}
+                </Deferred>
+              )}
             </div>
             <div>
               <h4>Company</h4>

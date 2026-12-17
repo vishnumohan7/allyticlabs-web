@@ -13,7 +13,7 @@ Each phase ends with a checklist. `[x]` = done and verified, `[ ]` = open.
 - [x] Feature-based folders (`app`, `components`, `features`, `content`, `services`, `hooks`, `lib`)
 - [x] React Router 8 data router with real URLs (`/about`, `/solutions/:slug`, `/blog`, `/blog/:slug`)
 - [x] Route loaders read data only through `services/content.js` (API-ready)
-- [x] Form submissions go through `services/leads.js`, with a mock/live switch (`VITE_API_MODE`)
+- [x] Form submissions go through `services/leads.js` (a mock mode existed until Phase 3)
 - [x] Shared fetch wrapper with timeout, abort and a single error shape (`services/http.js`)
 - [x] Error boundary + 404 page inside the site layout
 - [x] Scroll management: hash links, scroll-to-top on new page, position restored on back/forward
@@ -91,13 +91,35 @@ _Changed from MongoDB to PostgreSQL at the user's request; the stack is now PERN
 - [ ] Email delivery: set `SMTP_*` and `ENQUIRY_NOTIFY_TO` (logged only until then)
 - [ ] Shared rate-limit store (Redis/Postgres) if the API runs on more than one instance
 
-## Phase 3: Connect client and API
-- [ ] Point `services/content.js` and `services/leads.js` at the API; `VITE_API_MODE=live`
-- [ ] Update `services/http.js` to read the API error shape (`error.message`, `error.details`)
-- [ ] Show the API's per-field validation errors next to the matching form fields
-- [ ] Adapt components to the API's data shape (`{ title, text }` objects, `publishedAt`, `readMinutes`)
-- [ ] Load case studies, testimonials and team from the API; remove API-backed data from `client/src/content`
-- [ ] Loading and error states for API failures; retry for the forms
+## Phase 3: Connect client and API ✅
+**Data layer**
+- [x] `services/content.js` calls the API (solutions, posts, case studies, testimonials, team); 404 → `null` → 404 page
+- [x] In-memory cache (5 min TTL) with in-flight de-duplication; failures are evicted so retries refetch
+- [x] Cached calls return the same promise, so `<Await>` renders instantly on back navigation / revalidation
+- [x] `services/http.js` reads the API error shape into `ApiError { status, code, details, fieldErrors }`; friendly timeout, network and 429 messages
+- [x] `services/leads.js` always calls the API (mock mode and `VITE_API_MODE` removed)
+- [x] API-backed data removed from `client/src/content` (posts chunk gone from the bundle); UI copy stays
+
+**Pages**
+- [x] Home: solutions, case studies, testimonials and the featured post stream in independently (static sections render immediately)
+- [x] `<Deferred>` wrapper: reserved-height placeholder, and a per-section "couldn't load — try again" that revalidates
+- [x] Footer solutions come from a root loader that doesn't re-run on every navigation
+- [x] Blog: server-side category filter, search and pagination driven by the URL; debounced search that never overwrites what you're typing; categories from the API; current results stay visible (dimmed) while loading
+- [x] Blog history: category changes are history entries, typing replaces the current one; Back restores the search text
+- [x] Posts use `publishedAt` (formatted in UTC, `<time datetime>`), `readMinutes`, `isSample`
+- [x] About: team loaded from the API (awaited, as it's the page's main content); LinkedIn link only when set
+- [x] Route error page shows API messages and retries without a full reload
+
+**Forms**
+- [x] Contact form maps the API's per-field errors onto the matching fields (incl. phone and service) and focuses the first
+- [x] Rate-limit, timeout and network errors shown inline; the user's text is kept for a retry
+
+**Server**
+- [x] `PGLITE_DIR=:memory:` for a throwaway database; blank env values are treated as unset (+ env unit tests, 33 tests total)
+
+**Verification**
+- [x] Smoke test runs the real API (in-memory DB) behind `vite preview`: 45 checks incl. API content, a failing section + retry, server-side validation, debounced search and Back
+- [x] Lint clean (client + server), production build OK
 
 ## Phase 4: Content management
 - [ ] Admin login (JWT in httpOnly cookie, bcrypt), role-based access

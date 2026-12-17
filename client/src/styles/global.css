@@ -162,3 +162,14 @@ button { font: inherit; cursor: pointer }
   *, *::before, *::after { animation: none !important; transition: none !important }
   .rv { opacity: 1; transform: none }
 }
+
+/* ---------- Deferred (streamed) sections ---------- */
+.deferred-ph { border-radius: 24px }
+.load-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 40px 24px; border: 1px dashed var(--line); border-radius: 24px; color: var(--muted) }
+.load-error p { margin: 0; max-width: 460px; line-height: 1.5 }
+.load-error b { color: var(--ink) }
+.load-error.compact { align-items: flex-start; text-align: left; padding: 0; border: 0; gap: 8px; color: inherit; opacity: .8 }
+.load-error.compact b { color: inherit; font-weight: 500 }
+.btn-retry { font: inherit; font-size: 14px; font-weight: 600; padding: 9px 18px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; cursor: pointer }
+.btn-retry:hover:not(:disabled) { background: rgba(14, 26, 36, .06) }
+.btn-retry:disabled { opacity: .6; cursor: progress }

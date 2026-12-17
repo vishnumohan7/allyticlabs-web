@@ -4,7 +4,7 @@ Company website for AllyticLabs, built on the PERN stack (PostgreSQL, Express, R
 
 | Part | Status | Tech |
 |---|---|---|
-| `client/` | Phase 1 complete | React 19, React Router 8 (data router), Vite 8 |
+| `client/` | Phase 3 complete (connected to the API) | React 19, React Router 8 (data router), Vite 8 |
 | `server/` | Phase 2 complete | Express 5, PostgreSQL, Drizzle ORM, Zod, pino |
 | `prototype/` | Reference only | Original single-file HTML design |
 
@@ -24,7 +24,7 @@ npm run dev          # API on :5050 + website on :5173 (Vite proxies /api to the
 npm test             # API test suite
 npm run lint         # client + server
 npm run build        # production build of the website -> client/dist
-npm run test:smoke -w client   # after `npm run build`: loads every page in headless Chrome
+npm run test:smoke -w client   # after `npm run build`: starts the API (in-memory DB) + preview, checks every page in headless Chrome
 ```
 
 On first start the API creates a local database in `server/.data/pglite`, applies migrations and loads the site content. Delete that folder to start fresh.
@@ -32,7 +32,7 @@ On first start the API creates a local database in `server/.data/pglite`, applie
 ### Configuration
 
 - `server/.env.example` → copy to `server/.env`. Set `DATABASE_URL` to use a real PostgreSQL server; `SMTP_*` and `ENQUIRY_NOTIFY_TO` turn on enquiry emails.
-- `client/.env.example` → copy to `client/.env`. `VITE_API_MODE=mock` (the default until Phase 3) keeps the website's forms working without the API.
+- `client/.env.example` → copy to `client/.env` (optional). `VITE_API_URL` is only needed when the API is on another domain; by default the website calls `/api`, which the Vite dev/preview servers proxy to the API (`API_PROXY_TARGET`, default `http://localhost:5050`). The website needs the API running: use `npm run dev` to start both.
 
 ### Database workflow
 
@@ -77,7 +77,7 @@ client/src
 ├── app/            router, root layout, error/404 boundary
 ├── components/     layout/ (Header, Footer…) and ui/ (Reveal, PageHero, CtaBanner…)
 ├── features/       one folder per page (home, solutions, blog, about) with its own CSS
-├── content/        static content (API-backed parts are removed in Phase 3)
+├── content/        static UI copy (data comes from the API)
 ├── services/       http.js (fetch wrapper), content.js (route loaders' data source), leads.js (forms)
 ├── hooks/ lib/ styles/ assets/
 ```
@@ -86,5 +86,5 @@ Key decisions:
 
 - **Thin HTTP layer.** Routes only validate input and shape responses; all queries live in services, so the Phase 4 admin area can reuse them.
 - **One database API.** Production Postgres and embedded PGlite both sit behind Drizzle, so development and tests run the same SQL and migrations as production.
-- **The website reads data only through `client/src/services/content.js`.** Connecting the API in Phase 3 changes that file, not the pages.
+- **The website reads data only through `client/src/services/content.js`.** It hides paths and envelopes, caches responses and de-duplicates requests; pages only see plain data.
 - **Performance.** The API sends compressed, cacheable responses (with ETag/304) and summary-only lists. On the website, each page loads separately with its own CSS, and the framework code sits in a separately cached file.

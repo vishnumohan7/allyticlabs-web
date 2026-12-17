@@ -94,6 +94,8 @@
 .case.cta .eyebrow { color: var(--ink) }
 .case.cta h3 { font-size: 36px; text-transform: uppercase; font-weight: 700; letter-spacing: -.03em; line-height: 1 }
 .case.cta p { color: var(--ink-2) }
+.case.case-ph { min-height: 560px; background: rgba(255, 255, 255, .55); box-shadow: none }
+.car > .load-error { flex: 0 0 min(540px, 84vw) }
 
 /* industries */
 .ind { background: var(--ink); color: #fff; padding: 110px 0; overflow: hidden }

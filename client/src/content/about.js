@@ -1,12 +1,4 @@
-// About page content. Team members become an (API) collection in Phase 2.
-
-export const TEAM = Array.from({ length: 8 }, (_, i) => ({
-  name: '[Team member name]',
-  role: '[Role]',
-  img: `team-${i + 1}.jpg`,
-  bio: '[Short bio: experience, specialism and what they love building.]',
-  linkedin: '#',
-}));
+// About page copy. Team members come from the API (GET /api/team).
 
 export const PILLARS = [
   ['Our history', 'AllyticLabs was founded with a vision to redefine IT excellence: bringing creativity and business analytics together in every project we take on.'],

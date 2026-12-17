@@ -1,11 +1,11 @@
-import { Suspense } from 'react';
-import { Await, Link, useLoaderData } from 'react-router';
+import { Link, useLoaderData } from 'react-router';
 import { BANNER_CHECKS } from '@/content/site';
-import { getFeaturedPost, getSolutions } from '@/services/content';
+import { getCaseStudies, getFeaturedPost, getSolutions, getTestimonials } from '@/services/content';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { CtaBanner } from '@/components/ui/CtaBanner';
 import { Seo } from '@/components/ui/Seo';
+import { Deferred } from '@/components/ui/Deferred';
 import { SolutionsGrid } from '@/features/solutions/SolutionsGrid';
 import { FeaturedPost } from '@/features/blog/PostCards';
 import { Hero } from './sections/Hero';
@@ -16,14 +16,19 @@ import { Industries, Testimonials } from './sections/SocialProof';
 import { Contact } from './sections/Contact';
 import './home.css';
 
-// Data is returned as un-awaited promises so the hero renders immediately;
-// the solutions grid and featured post stream in via <Await> (important once they come from the API).
+// Everything from the API is returned as un-awaited promises: the hero and static sections
+// render immediately, and each data-backed section streams in (or fails) independently.
 export function loader() {
-  return { solutions: getSolutions(), featuredPost: getFeaturedPost() };
+  return {
+    solutions: getSolutions(),
+    featuredPost: getFeaturedPost(),
+    caseStudies: getCaseStudies(),
+    testimonials: getTestimonials(),
+  };
 }
 
 export default function HomePage() {
-  const { solutions, featuredPost } = useLoaderData();
+  const { solutions, featuredPost, caseStudies, testimonials } = useLoaderData();
 
   return (
     <>
@@ -45,16 +50,16 @@ export default function HomePage() {
               </Reveal>
             }
           />
-          <Suspense fallback={<div style={{ minHeight: 720 }} />}>
-            <Await resolve={solutions}>{(list) => <SolutionsGrid solutions={list} />}</Await>
-          </Suspense>
+          <Deferred resolve={solutions} label="solutions" minHeight={720}>
+            {(list) => <SolutionsGrid solutions={list} />}
+          </Deferred>
         </div>
       </section>
 
       <Process />
-      <CaseStudies />
+      <CaseStudies items={caseStudies} />
       <Industries />
-      <Testimonials />
+      <Testimonials items={testimonials} />
 
       <CtaBanner
         pill="Let's talk"
@@ -71,9 +76,9 @@ export default function HomePage() {
             title="Notes from our team."
             aside={<Reveal><Link to="/blog" className="arrow-link">Browse all posts <span aria-hidden="true">↗</span></Link></Reveal>}
           />
-          <Suspense fallback={<div style={{ minHeight: 420 }} />}>
-            <Await resolve={featuredPost}>{(post) => post && <FeaturedPost post={post} />}</Await>
-          </Suspense>
+          <Deferred resolve={featuredPost} label="the latest post" minHeight={420}>
+            {(post) => post && <FeaturedPost post={post} />}
+          </Deferred>
         </div>
       </section>
 

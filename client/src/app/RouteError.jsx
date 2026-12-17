@@ -1,4 +1,4 @@
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router';
+import { isRouteErrorResponse, Link, useRevalidator, useRouteError } from 'react-router';
 import { Seo } from '@/components/ui/Seo';
 
 /** Error boundary for all page routes. Header and footer stay visible around it. */
@@ -6,16 +6,26 @@ export default function RouteError() {
   const error = useRouteError();
   if (isRouteErrorResponse(error) && error.status === 404) return <NotFound />;
 
-  if (import.meta.env.DEV) console.error(error);
+  return <ErrorScreen error={error} />;
+}
+
+function ErrorScreen({ error }) {
+  const revalidator = useRevalidator();
+  const busy = revalidator.state === 'loading';
+  // ApiError messages are written for users ("Could not reach the server…"); anything else is a bug.
+  const apiMessage = error?.name === 'ApiError' ? error.message : null;
+  if (import.meta.env.DEV && !apiMessage) console.error(error);
   return (
     <section className="route-status">
       <Seo title="Something went wrong" />
       <div className="box">
         <span className="eyebrow">Error</span>
         <h1>Something went wrong.</h1>
-        <p className="lead">Please try again. If the problem continues, contact us and we&apos;ll look into it.</p>
+        <p className="lead">{apiMessage || 'Please try again.'} If the problem continues, contact us and we&apos;ll look into it.</p>
         <div className="hero-btns">
-          <button type="button" className="btn btn-ink plain" onClick={() => window.location.reload()}>Reload page</button>
+          <button type="button" className="btn btn-ink plain" onClick={() => revalidator.revalidate()} disabled={busy}>
+            {busy ? 'Trying again…' : 'Try again'}
+          </button>
           <Link to="/" className="btn btn-ghost">Go home</Link>
         </div>
       </div>
