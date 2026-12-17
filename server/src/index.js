@@ -2,6 +2,7 @@ import { loadEnv } from './config/env.js';
 import { createApp } from './app.js';
 import { createDatabase } from './db/client.js';
 import { createLogger } from './lib/logger.js';
+import { createUsersService } from './modules/auth/users.service.js';
 import { seedIfEmpty } from './seed/seed.js';
 import { createMailer } from './services/mailer.js';
 
@@ -21,6 +22,18 @@ if (env.DB_MIGRATE_ON_START) {
   logger.info('Database migrations up to date');
 }
 if (env.DB_SEED_IF_EMPTY && (await seedIfEmpty(database.db))) logger.info('Empty database seeded with initial content');
+
+// First admin account: created from ADMIN_EMAIL/ADMIN_PASSWORD only while no users exist.
+const users = createUsersService(database.db);
+if ((await users.count()) === 0) {
+  if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
+    await users.create({ email: env.ADMIN_EMAIL, name: env.ADMIN_NAME, password: env.ADMIN_PASSWORD, role: 'admin' });
+    logger.info(`Admin account created for ${env.ADMIN_EMAIL}`);
+  } else {
+    logger.warn('No admin users yet — run "npm run user:create -w server" or set ADMIN_EMAIL and ADMIN_PASSWORD');
+  }
+}
+if (env.usingDevSessionSecret) logger.warn('SESSION_SECRET not set — using an insecure development secret');
 
 const mailer = await createMailer(env, logger);
 if (!mailer.enabled) logger.warn('SMTP not configured — enquiry notifications will be logged, not emailed');

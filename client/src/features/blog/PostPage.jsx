@@ -1,8 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { getPost } from '@/services/content';
 import { imageUrl } from '@/lib/images';
-import { readTime, slugify } from '@/lib/format';
+import { readTime } from '@/lib/format';
 import { useScrollFrame } from '@/hooks/useScrollFrame';
 import { Breadcrumbs } from '@/components/ui/PageHero';
 import { SectionHead } from '@/components/ui/SectionHead';
@@ -31,7 +31,8 @@ function CopyLinkButton() {
 
 export default function PostPage() {
   const { post, related } = useLoaderData();
-  const sections = useMemo(() => (post.body ?? []).map((b) => ({ ...b, id: slugify(b.heading) })), [post]);
+  // The API renders the Markdown body to sanitised HTML and lists its h2 headings for the contents.
+  const sections = post.toc ?? [];
   const progress = useRef(null);
   const article = useRef(null);
   const toc = useRef(null);
@@ -81,18 +82,12 @@ export default function PostPage() {
       <div className="art">
         <nav className="toc" ref={toc} aria-label="On this page">
           <span>On this page</span>
-          {sections.map((s) => <Link key={s.id} to={`#${s.id}`}>{s.heading}</Link>)}
+          {sections.map((s) => <Link key={s.id} to={`#${s.id}`}>{s.text}</Link>)}
         </nav>
         <article className="prose" ref={article}>
           {post.isSample && <p className="note">Placeholder article text to show the layout. Replace it with your published post.</p>}
-          {sections.map((s) => (
-            <section key={s.id} aria-labelledby={s.id}>
-              <h2 id={s.id}>{s.heading}</h2>
-              {s.paragraphs.map((t) => <p key={t}>{t}</p>)}
-              {s.list && <ul>{s.list.map((l) => <li key={l}>{l}</li>)}</ul>}
-              {s.callout && <div className="callout">{s.callout}</div>}
-            </section>
-          ))}
+          {/* Sanitised by the API (sanitize-html allow-list), so it is safe to inject. */}
+          <div className="prose-body" dangerouslySetInnerHTML={{ __html: post.bodyHtml ?? '' }} />
           <div className="author">
             <span className="av" aria-hidden="true">A</span>
             <div><b>AllyticLabs team</b><small>AI, software and digital growth specialists in Kochi, India</small></div>

@@ -1,5 +1,7 @@
 import { and, asc, count, eq, ilike, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { posts } from '../../db/schema.js';
+import { createMarkdownCache } from '../../lib/markdown.js';
+import { likePattern } from '../../lib/sql.js';
 
 const summaryColumns = {
   slug: posts.slug,
@@ -18,10 +20,9 @@ const summaryColumns = {
 const isLive = () => and(eq(posts.status, 'published'), or(isNull(posts.publishedAt), lte(posts.publishedAt, sql`now()`)));
 const newestFirst = [sql`${posts.publishedAt} desc nulls last`, asc(posts.id)];
 
-/** Escapes LIKE wildcards so user input is matched literally. */
-const likePattern = (q) => `%${q.replace(/[\\%_]/g, '\\$&')}%`;
-
 export function createPostsService(db) {
+  const render = createMarkdownCache();
+
   return {
     /** Paginated summaries (no article body), plus the list of categories for filter chips. */
     async list({ category, q, featured, page = 1, limit = 12 } = {}) {
@@ -44,14 +45,18 @@ export function createPostsService(db) {
       };
     },
 
-    /** Full article plus up to 3 related posts (same category first, then newest). */
+    /** Full article (body as sanitised HTML + table of contents) plus up to 3 related posts. */
     async getBySlug(slug) {
-      const [post] = await db
-        .select({ ...summaryColumns, body: posts.body, updatedAt: posts.updatedAt })
+      const [row] = await db
+        .select({ ...summaryColumns, id: posts.id, bodyMarkdown: posts.bodyMarkdown, updatedAt: posts.updatedAt })
         .from(posts)
         .where(and(eq(posts.slug, slug), isLive()))
         .limit(1);
-      if (!post) return null;
+      if (!row) return null;
+      const { id, bodyMarkdown, ...post } = row;
+      const { html, toc } = render(`${id}:${post.updatedAt.getTime()}`, bodyMarkdown);
+      post.bodyHtml = html;
+      post.toc = toc;
 
       const related = await db
         .select(summaryColumns)

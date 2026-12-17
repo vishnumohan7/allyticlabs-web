@@ -9,7 +9,7 @@ beforeAll(async () => {
   ctx = await createTestContext();
 });
 afterAll(async () => {
-  await ctx.database.close();
+  await ctx.close();
 });
 
 const validEnquiry = {
@@ -133,10 +133,14 @@ describe('posts', () => {
     expect(res.body.error.details[0].field).toBe('limit');
   });
 
-  it('returns a full article with related posts, same category first', async () => {
+  it('returns a full article (rendered HTML + table of contents) with related posts, same category first', async () => {
     const res = await request(ctx.app).get('/api/posts/ai-ml-mobile-apps');
     expect(res.status).toBe(200);
-    expect(res.body.data.body).toHaveLength(4);
+    expect(res.body.data.bodyMarkdown).toBeUndefined();
+    expect(res.body.data.bodyHtml).toContain('<h2 id="why-ai-belongs-in-your-app">Why AI belongs in your app</h2>');
+    expect(res.body.data.bodyHtml).toContain('<li>');
+    expect(res.body.data.toc).toHaveLength(4);
+    expect(res.body.data.toc[0]).toEqual({ id: 'why-ai-belongs-in-your-app', text: 'Why AI belongs in your app' });
     expect(res.body.meta.related).toHaveLength(3);
     expect(res.body.meta.related[0].category).toBe('AI & ML');
   });
@@ -233,7 +237,7 @@ describe('rate limiting', () => {
       expect(res.body.error.code).toBe('RATE_LIMITED');
       expect(res.headers.ratelimit).toBeDefined();
     } finally {
-      await limited.database.close();
+      await limited.close();
     }
   });
 });

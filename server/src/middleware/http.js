@@ -19,10 +19,11 @@ export const noStore = (_req, res, next) => {
  * Rate limiter that reports in the standard error shape. Uses the in-process memory store,
  * which is correct for a single instance; use a shared store (e.g. Redis) when scaling out.
  */
-export const limiter = ({ windowMs, limit, message }) =>
+export const limiter = ({ windowMs, limit, message, ...options }) =>
   rateLimit({
     windowMs,
     limit,
+    ...options,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler: (_req, _res, next) => next(new AppError(429, 'RATE_LIMITED', message)),

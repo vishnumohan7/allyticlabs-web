@@ -46,8 +46,8 @@ export const posts = pgTable(
     img: text('img').notNull(),
     imgAlt: text('img_alt').notNull().default(''),
     readMinutes: integer('read_minutes').notNull().default(5),
-    /** [{ heading, paragraphs: string[], list?: string[], callout?: string }] */
-    body: jsonb('body').notNull().default([]),
+    /** Article body in Markdown; rendered to sanitised HTML by the API. */
+    bodyMarkdown: text('body_markdown').notNull().default(''),
     featured: boolean('featured').notNull().default(false),
     isSample: boolean('is_sample').notNull().default(false),
     status: text('status').notNull().default('draft'),
@@ -99,6 +99,25 @@ export const teamMembers = pgTable('team_members', {
   ...ordering(),
   ...timestamps(),
 });
+
+// Admin users -----------------------------------------------------------------
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Stored lower-cased. */
+    email: text('email').notNull(),
+    name: text('name').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    /** admin: everything; editor: content only (no leads, no users). */
+    role: text('role').notNull().default('editor'),
+    isActive: boolean('is_active').notNull().default(true),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('users_email_key').on(t.email), check('users_role_check', sql`${t.role} in ('admin', 'editor')`)],
+);
 
 // Leads (written by the public site) ------------------------------------------
 

@@ -41,7 +41,8 @@ export async function request(path, { method = 'GET', body, signal, timeout = 15
       headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
       signal: controller.signal,
-      credentials: 'same-origin',
+      // The admin session cookie must also travel when the API lives on another domain.
+      credentials: BASE_URL ? 'include' : 'same-origin',
     });
     const isJson = res.headers.get('content-type')?.includes('application/json');
     const payload = isJson ? await res.json().catch(() => null) : null;

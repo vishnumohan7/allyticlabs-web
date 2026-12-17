@@ -3,7 +3,8 @@
 // Usage: npm run build && npm run test:smoke   (uses the locally installed Google Chrome; set SMOKE_CHANNEL to override)
 // Optional: SMOKE_SHOTS=/some/dir to save full-page screenshots.
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -11,6 +12,8 @@ import { chromium } from 'playwright-core';
 const PORT = 4179;
 const API_PORT = 5059;
 const BASE = `http://localhost:${PORT}`;
+const ADMIN_EMAIL = 'smoke-admin@example.com';
+const ADMIN_PASSWORD = 'smoke-test-password-123';
 const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../server');
 const SHOTS = process.env.SMOKE_SHOTS;
 const failures = [];
@@ -30,14 +33,18 @@ const start = (cmd, args, opts, ready, label) => {
     child.stdout.on('data', (d) => ready(d.toString()) && (clearTimeout(t), resolve()));
   });
 };
-const stopAll = () => children.forEach((c) => c.kill());
+const uploadDir = mkdtempSync(join(tmpdir(), 'allyticlabs-smoke-uploads-'));
+const stopAll = () => {
+  children.forEach((c) => c.kill());
+  rmSync(uploadDir, { recursive: true, force: true });
+};
 process.on('exit', stopAll);
 
 // API: migrated and seeded on start; nothing is written to disk. Rate limits stay on (as in production).
 await start(
   process.execPath,
   ['src/index.js'],
-  { cwd: SERVER_DIR, env: { ...process.env, NODE_ENV: 'development', PORT: String(API_PORT), PGLITE_DIR: ':memory:', LOG_LEVEL: 'info', DATABASE_URL: '' } },
+  { cwd: SERVER_DIR, env: { ...process.env, NODE_ENV: 'development', PORT: String(API_PORT), PGLITE_DIR: ':memory:', LOG_LEVEL: 'info', DATABASE_URL: '', CORS_ORIGINS: BASE, UPLOAD_DIR: uploadDir, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME: 'Smoke Admin' } },
   (out) => out.includes('listening') || out.includes(String(API_PORT)),
   'api',
 );
