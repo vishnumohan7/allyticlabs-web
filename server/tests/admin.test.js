@@ -164,7 +164,7 @@ describe('other content (admin)', () => {
     const { body } = await editor.get('/api/admin/solutions?q=document');
     const [{ id }] = body.data;
     const full = (await editor.get(`/api/admin/solutions/${id}`)).body.data;
-    const { slug, title, summary, intro, img, industries, capabilities, useCases, deliverables, sortOrder, isPublished } = full;
+    const { slug, summary, intro, img, industries, capabilities, useCases, deliverables, sortOrder, isPublished } = full;
     const res = await editor
       .put(`/api/admin/solutions/${id}`)
       .send({ slug, title: 'AI Document Processing 2.0', summary, intro, img, industries, capabilities, useCases, deliverables, sortOrder, isPublished });
