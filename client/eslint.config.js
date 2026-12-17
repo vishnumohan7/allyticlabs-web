@@ -18,7 +18,7 @@ export default [
     plugins: { 'react-refresh': reactRefresh },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', ignoreRestSiblings: true }],
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true, allowExportNames: ['loader', 'Component', 'ErrorBoundary'] }],
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true, allowExportNames: ['loader', 'action', 'logoutAction', 'Component', 'ErrorBoundary'] }],
     },
   },
   { files: ['vite.config.js', 'eslint.config.js'], languageOptions: { globals: globals.node } },

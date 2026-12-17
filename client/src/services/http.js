@@ -29,17 +29,22 @@ const FALLBACK_MESSAGES = {
 };
 
 /** Performs a request and returns the parsed `{ data, meta }` envelope. */
-export async function request(path, { method = 'GET', body, signal, timeout = 15000 } = {}) {
+export const API_BASE = BASE_URL;
+
+export async function request(path, { method = 'GET', body, signal, timeout = 15000, cache } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeout);
   const onAbort = () => controller.abort(signal.reason);
   signal?.addEventListener('abort', onAbort, { once: true });
 
   try {
+    // FormData (file uploads) sets its own multipart Content-Type; everything else is JSON.
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     const res = await fetch(`${BASE_URL}/api${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !isForm ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+      body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
+      cache,
       signal: controller.signal,
       // The admin session cookie must also travel when the API lives on another domain.
       credentials: BASE_URL ? 'include' : 'same-origin',
@@ -51,7 +56,7 @@ export async function request(path, { method = 'GET', body, signal, timeout = 15
       const message = (res.status === 429 && FALLBACK_MESSAGES[429]) || e?.message || FALLBACK_MESSAGES[res.status >= 500 ? 500 : 0] || `Request failed (${res.status})`;
       throw new ApiError(message, { status: res.status, code: e?.code || `HTTP_${res.status}`, details: e?.details });
     }
-    return payload ?? { data: null };
+    return payload ?? { data: null }; // e.g. 204 No Content
   } catch (err) {
     if (err instanceof ApiError) throw err;
     if (signal?.aborted) throw err; // caller cancelled (e.g. navigation) — let the router ignore it

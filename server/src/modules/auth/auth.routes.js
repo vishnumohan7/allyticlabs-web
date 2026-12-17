@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { AppError } from '../../lib/errors.js';
 import { limiter, noStore } from '../../middleware/http.js';
 import { validate } from '../../middleware/validate.js';
-import { requireAuth } from './auth.middleware.js';
 import { verifyPassword } from './password.js';
 
 const loginBody = z.object({
@@ -11,7 +10,7 @@ const loginBody = z.object({
   password: z.string().min(1, 'Please enter your password.').max(200),
 });
 
-/** POST /auth/login, POST /auth/logout, GET /auth/me */
+/** POST /auth/login, POST /auth/logout, GET /auth/me (the signed-in user or null) */
 export function authRouter({ users, sessions }, { rateLimit = true } = {}) {
   const router = Router();
   router.use(noStore);
@@ -39,9 +38,11 @@ export function authRouter({ users, sessions }, { rateLimit = true } = {}) {
     res.status(204).end();
   });
 
-  router.get('/me', requireAuth, (req, res) => {
+  // Being signed out is a normal state, not an error: 200 with `data: null`.
+  router.get('/me', (req, res) => {
+    if (!req.user) return res.json({ data: null });
     const { id, email, name, role } = req.user;
-    res.json({ data: { id, email, name, role } });
+    return res.json({ data: { id, email, name, role } });
   });
 
   return router;

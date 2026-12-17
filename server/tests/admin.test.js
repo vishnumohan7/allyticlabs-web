@@ -44,7 +44,7 @@ describe('auth', () => {
 
     expect((await agent.get('/api/auth/me')).body.data.email).toBe('mixed@example.com');
     expect((await agent.post('/api/auth/logout')).status).toBe(204);
-    expect((await agent.get('/api/auth/me')).status).toBe(401);
+    expect((await agent.get('/api/auth/me')).body).toEqual({ data: null });
   });
 
   it('gives the same answer for a wrong password and an unknown email', async () => {

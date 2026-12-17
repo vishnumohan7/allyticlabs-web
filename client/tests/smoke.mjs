@@ -188,6 +188,114 @@ try {
   await page.waitForLoadState('networkidle');
   check((await page.getByPlaceholder('Search articles').inputValue()) === 'predictive', 'back button restores the search text');
 
+  console.log('Admin');
+  const dialogs = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    // Accept deletes; dismiss the first unsaved-changes prompt so we can check it kept us on the page.
+    if (d.message().startsWith('You have unsaved changes') && dialogs.filter((m) => m.startsWith('You have unsaved')).length === 1) d.dismiss();
+    else d.accept();
+  });
+  // Signed out: the page's data request runs in parallel with the session check, so its 401 is expected.
+  expectingErrors = true;
+  await page.goto(BASE + '/admin', { waitUntil: 'networkidle' });
+  expectingErrors = false;
+  check(new URL(page.url()).pathname === '/admin/login', 'admin redirects to sign-in when signed out');
+  check((await page.locator('meta[name="robots"]').getAttribute('content'))?.includes('noindex'), 'admin pages are noindex');
+  expectingErrors = true; // 401 and 400 responses below are expected
+  await page.getByLabel('Email').fill(ADMIN_EMAIL);
+  await page.getByLabel('Password').fill('wrong-password-123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.locator('.adm-alert').waitFor({ timeout: 5000 });
+  check((await page.locator('.adm-alert').innerText()).includes('incorrect'), 'wrong password shows an error');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_login.png'), fullPage: false });
+  await page.getByLabel('Password').fill(ADMIN_PASSWORD);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForURL('**/admin', { timeout: 5000 }).catch(() => {});
+  check((await page.locator('h1').innerText()).startsWith('Welcome back'), 'signs in to the dashboard');
+  check((await page.locator('.adm-stat', { hasText: 'Published posts' }).locator('b').innerText()) === '6', 'dashboard shows post counts');
+  check((await page.locator('.adm-stat', { hasText: 'New enquiries' }).locator('b').innerText()) === '1', 'dashboard shows the new enquiry from the contact form');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_dashboard.png'), fullPage: true });
+
+  await page.locator('.adm-side nav').getByRole('link', { name: 'Posts' }).click();
+  await page.waitForURL('**/admin/posts');
+  check((await page.locator('.adm-table tbody tr').count()) === 6, 'posts list shows 6 posts');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_posts.png'), fullPage: true });
+  await page.getByRole('link', { name: '+ New post' }).click();
+  await page.waitForURL('**/admin/posts/new');
+  await page.getByRole('button', { name: 'Create post' }).click();
+  await page.locator('.adm-field.has-error').first().waitFor({ timeout: 5000 });
+  check((await page.locator('.adm-field.has-error').count()) >= 5, 'empty post shows server-side field errors');
+  check((await page.evaluate(() => document.activeElement?.name)) === 'title', 'focus moves to the first invalid field');
+  check((await page.locator('.adm-field.has-error', { hasText: 'URL slug' }).locator('.adm-error').innerText()) === 'Slug is required.', 'each field shows its most relevant error');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_post_errors.png'), fullPage: false });
+  expectingErrors = false;
+
+  await page.getByLabel('Title').fill('Smoke test article');
+  check((await page.getByLabel('URL slug').inputValue()) === 'smoke-test-article', 'slug follows the title');
+  await page.getByLabel('Excerpt').fill('Created by the smoke test.');
+  await page.getByLabel('Category').fill('Development');
+  await page.getByLabel('Status').selectOption('published');
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC', 'base64');
+  await page.locator('.adm-image input[type=file]').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: PNG });
+  await page.locator('.adm-image .thumb img').waitFor({ timeout: 10000 });
+  check((await page.locator('.adm-image .thumb img').getAttribute('src')).startsWith('/uploads/'), 'image upload shows the uploaded WebP');
+  await page.locator('.adm-md textarea').fill('## First part\n\nHello **world**.\n\n## Second part\n\n> A callout');
+  await page.getByRole('tab', { name: 'Preview' }).click();
+  await page.locator('.adm-md-preview h2').first().waitFor({ timeout: 5000 });
+  check((await page.locator('.adm-md-preview h2').count()) === 2, 'Markdown preview renders headings');
+  await page.getByRole('tab', { name: 'Write' }).click();
+  await page.getByRole('button', { name: 'Create post' }).click();
+  await page.waitForURL(/\/admin\/posts\/\d+\?created=1/, { timeout: 5000 }).catch(() => {});
+  check((await page.locator('.adm-status').innerText()).includes('saved'), 'creating a post saves and opens it');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_post_edit.png'), fullPage: true });
+  const editUrl = page.url();
+
+  await page.getByLabel('Title').fill('Smoke test article (edited)');
+  await page.locator('.adm-side nav').getByRole('link', { name: 'Team' }).click();
+  await page.waitForTimeout(300);
+  check(dialogs.some((m) => m.startsWith('You have unsaved')) && page.url() === editUrl, 'unsaved changes prompt keeps you on the page');
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+s' : 'Control+s');
+  await page.locator('.adm-status', { hasText: 'saved' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await page.locator('h1').innerText()) === 'Smoke test article (edited)', 'Cmd/Ctrl+S saves changes');
+
+  const site = await context.newPage();
+  await site.goto(BASE + '/blog/smoke-test-article', { waitUntil: 'networkidle' });
+  check((await site.locator('h1').innerText()).toLowerCase() === 'smoke test article (edited)', 'published post appears on the website');
+  check((await site.locator('.toc a').count()) === 2 && (await site.locator('.prose blockquote').count()) === 1, 'article renders Markdown (contents + callout)');
+  check((await site.locator('.cover img').getAttribute('src')).startsWith('/uploads/'), 'article uses the uploaded cover image');
+  await site.close();
+
+  await page.locator('.adm-side nav').getByRole('link', { name: 'Enquiries' }).click();
+  await page.waitForURL('**/admin/enquiries');
+  check((await page.locator('.adm-enquiry').count()) === 1 && (await page.locator('.adm-enquiry .msg').innerText()) === 'Smoke test', 'enquiries list shows the contact form message');
+  await page.locator('.adm-enquiry select').selectOption('contacted');
+  await page.waitForLoadState('networkidle');
+  await page.reload({ waitUntil: 'networkidle' });
+  check((await page.locator('.adm-enquiry select').inputValue()) === 'contacted', 'enquiry status change is saved');
+  if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_enquiries.png'), fullPage: false });
+  if (SHOTS) {
+    await page.goto(BASE + '/admin/solutions/1', { waitUntil: 'networkidle' });
+    await page.screenshot({ path: join(SHOTS, 'admin_solution_edit.png'), fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(BASE + '/admin/posts', { waitUntil: 'networkidle' });
+    await page.screenshot({ path: join(SHOTS, 'admin_mobile.png') });
+    await page.setViewportSize({ width: 1366, height: 900 });
+  }
+
+  await page.goto(editUrl.split('?')[0], { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.waitForURL('**/admin/posts?deleted=1', { timeout: 5000 }).catch(() => {});
+  check((await page.locator('.adm-table tbody tr').count()) === 6, 'deleting a post returns to the list');
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.waitForURL('**/admin/login');
+  expectingErrors = true;
+  await page.goto(BASE + '/admin/posts', { waitUntil: 'networkidle' });
+  expectingErrors = false;
+  check(page.url().endsWith('/admin/login?next=%2Fadmin%2Fposts'), 'after signing out, admin pages require sign-in again');
+  await page.setViewportSize({ width: 1366, height: 900 });
+
   console.log('Mobile');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(BASE + '/', { waitUntil: 'networkidle' });

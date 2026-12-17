@@ -12,12 +12,20 @@ import { ApiError, request } from './http';
 const TTL_MS = 5 * 60 * 1000;
 const MAX_ENTRIES = 50;
 const cache = new Map(); // path -> { at, promise }
+// After an edit in the admin area, skip the browser's HTTP cache too (revalidates via ETag).
+let revalidateHttp = false;
+
+/** Called after admin changes so the public pages show fresh content straight away. */
+export function clearContentCache() {
+  cache.clear();
+  revalidateHttp = true;
+}
 
 function cached(path, select) {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.promise;
 
-  const promise = request(path)
+  const promise = request(path, revalidateHttp ? { cache: 'no-cache' } : undefined)
     .then(select)
     .catch((err) => {
       if (cache.get(path)?.promise === promise) cache.delete(path);

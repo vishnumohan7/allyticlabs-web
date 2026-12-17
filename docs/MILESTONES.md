@@ -121,10 +121,41 @@ _Changed from MongoDB to PostgreSQL at the user's request; the stack is now PERN
 - [x] Smoke test runs the real API (in-memory DB) behind `vite preview`: 45 checks incl. API content, a failing section + retry, server-side validation, debounced search and Back
 - [x] Lint clean (client + server), production build OK
 
-## Phase 4: Content management
-- [ ] Admin login (JWT in httpOnly cookie, bcrypt), role-based access
-- [ ] Admin screens: posts (with markdown), solutions, case studies, team, view enquiries and subscribers
-- [ ] Image uploads (S3/Cloudinary) with automatic resizing
+## Phase 4: Content management ✅
+**Authentication & security**
+- [x] `users` table with roles: **admin** (everything) and **editor** (content only)
+- [x] bcrypt password hashes (cost 12); same error and similar timing for unknown email vs wrong password
+- [x] Session JWT (HS256) in an httpOnly, SameSite=Strict, Path=/api cookie (Secure in production); user re-checked on every request, so deactivating an account works immediately
+- [x] CSRF defence in depth: Origin check on every state-changing request
+- [x] Login rate limit (10 failed attempts / 15 min); `SESSION_SECRET` required in production
+- [x] First admin from `ADMIN_EMAIL`/`ADMIN_PASSWORD`, or `npm run user:create` / `user:password` (hidden prompt)
+
+**Admin API**
+- [x] Generic CRUD for posts, solutions, case studies, testimonials and team, validated by Zod with per-field messages; duplicate slugs → field error
+- [x] Enquiries (status workflow) and subscribers (unsubscribe, CSV export with formula-injection guard): admin role only
+- [x] Dashboard counts; Markdown preview endpoint using the public renderer
+
+**Posts in Markdown**
+- [x] `body_markdown` column; migration converts existing articles in SQL (verified identical to the seed data), then drops the old column
+- [x] API renders sanitised HTML + table of contents (memoised per edit), so the public site ships no Markdown parser; reading time computed on save
+
+**Image uploads**
+- [x] Upload → re-encode with sharp: auto-rotate, max 1600px, WebP, metadata stripped; non-images rejected; random file names
+- [x] Local disk storage behind a small driver interface (cloud driver can plug in at deploy, Phase 6); served from `/uploads` with immutable caching
+
+**Admin UI (`/admin`, separate JS/CSS chunks: public bundle +0.6 KB)**
+- [x] Sign-in page; redirect back after an expired session; sign out
+- [x] Dashboard with counts and the newest enquiries
+- [x] List screens with debounced search and pagination; edit screens generated from one config per content type
+- [x] Fields: slug that follows the title, image upload with drag & drop, Markdown editor with toolbar and live preview, repeatable lists with reordering, industry chips, publish date / scheduling
+- [x] Server field errors shown inline (incl. nested list items), focus moves to the first; unsaved-changes warning; Cmd/Ctrl+S saves
+- [x] Enquiries with status tabs and optimistic status changes; subscribers with export
+- [x] Edits clear the public content cache, so the site shows changes immediately in the same browser
+- [x] Responsive (sidebar becomes a top bar on small screens); admin pages are `noindex` and disallowed in robots.txt
+
+**Verification**
+- [x] 57 server tests (auth, roles, CSRF/Origin, rate limit, CRUD, validation, Markdown sanitising, uploads, CSV)
+- [x] Smoke test 68 checks, incl. the full admin workflow in Chrome: sign in, validation, upload, preview, create, edit, publish, enquiries, delete, sign out
 
 ## Phase 5: SEO and performance hardening
 - [ ] Prerender/SSR the public pages (React Router framework mode or prerender at build time)
