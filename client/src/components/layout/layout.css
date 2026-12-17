@@ -1,0 +1,55 @@
+/* header */
+.hdr { position: fixed; inset: 0 0 auto 0; z-index: 50; padding: 16px; transition: padding .3s }
+.hdr-in { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 12px 24px; border-radius: 999px; transition: background .3s, box-shadow .3s }
+.hdr.scrolled .hdr-in { background: rgba(255, 255, 255, .78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 8px 30px rgba(31, 38, 44, .08) }
+.logo { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: .02em; line-height: 1; color: var(--ink) }
+.hdr .logo { --m1: #C4553A; --m2: #E2856A; --m3: #5E7183; --m4: #2A333B }
+.logo svg { width: 46px; height: 37px; flex: none; transition: transform .5s var(--ease) }
+.logo:hover svg { transform: translateY(-2px) rotate(-3deg) }
+.nav { display: flex; gap: 6px }
+.nav a { padding: 8px 14px; border-radius: 999px; font-weight: 500; font-size: 15px; transition: background .2s }
+.nav a:hover, .nav a.active { background: rgba(31, 38, 44, .07) }
+.hdr-cta { display: flex; gap: 10px; align-items: center }
+.btn-contact { background: var(--ink); color: #fff; padding: 6px 6px 6px 20px; font-size: 15px }
+.btn-contact .dot { width: 36px; height: 36px; border-radius: 50%; background: var(--coral); color: var(--ink); display: grid; place-items: center }
+.burger { display: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; align-items: center; justify-content: center }
+.mnav { display: none }
+
+/* footer */
+footer { padding: 16px }
+.ft { background: var(--ink); color: #fff; border-radius: var(--r-lg); padding: 80px 0 32px }
+.ft .logo { font-size: 23px; color: #fff; --m1: #EE9479; --m2: #F6C7B2; --m3: #C3CBD3; --m4: #E3E8EC; --fold: #1F262C }
+.ft-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 40px }
+.ft-about { color: #C5CDD4; margin-top: 14px; max-width: 300px }
+.ft h4 { margin: 0 0 16px; font-family: var(--display); font-weight: 600; font-size: 16px; color: var(--peach) }
+.ft ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; color: #C5CDD4; font-size: 15px }
+.ft ul a:hover { color: #fff }
+.ft-nl-copy { color: #C5CDD4; font-size: 15px }
+.big { font-family: var(--display); font-weight: 700; font-size: clamp(36px, 12.4vw, 178px); letter-spacing: -.05em; line-height: .9; white-space: nowrap; overflow: hidden; margin: 70px 0 30px; background: linear-gradient(180deg, var(--peach), rgba(242, 180, 154, .15)); -webkit-background-clip: text; background-clip: text; color: transparent; text-align: center; user-select: none }
+.ft-bot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 24px; color: #A4AEB7; font-size: 14px }
+.socials { display: flex; gap: 10px; margin-top: 18px }
+.socials a { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); display: grid; place-items: center; transition: .3s }
+.socials a:hover { background: var(--coral); border-color: var(--coral); color: var(--ink) }
+
+/* back to top */
+.totop { position: fixed; right: 24px; bottom: 24px; z-index: 40; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--ink); color: #fff; display: grid; place-items: center; opacity: 0; transform: translateY(20px); transition: .4s var(--ease); pointer-events: none }
+.totop.show { opacity: 1; transform: none; pointer-events: auto }
+.totop .ring { position: absolute; inset: 0 }
+
+@media (max-width: 1024px) {
+  .nav, .hdr-cta .btn-contact { display: none }
+  .burger { display: inline-flex }
+  .mnav { display: block; position: fixed; inset: 88px 16px auto 16px; z-index: 49; background: #fff; border-radius: 24px; padding: 16px; box-shadow: 0 20px 50px rgba(31, 38, 44, .15); transform: translateY(-12px); opacity: 0; pointer-events: none; visibility: hidden; transition: .3s var(--ease) }
+  .mnav.open { opacity: 1; transform: none; pointer-events: auto; visibility: visible }
+  .mnav a { display: block; padding: 14px 16px; border-radius: 14px; font-weight: 600; font-size: 18px }
+  .mnav a:hover, .mnav a.active { background: var(--mist-50) }
+  .ft-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) }
+}
+@media (max-width: 640px) {
+  .ft-top { grid-template-columns: minmax(0, 1fr) }
+}
+
+/* route loading bar */
+.nav-progress { position: fixed; left: 0; top: 0; z-index: 70; width: 100%; height: 3px; background: var(--coral); transform-origin: 0 50%; animation: navprog 6s cubic-bezier(.1, .7, .2, 1) forwards }
+@keyframes navprog { from { transform: scaleX(.05) } to { transform: scaleX(.9) } }
+main:focus { outline: 0 }

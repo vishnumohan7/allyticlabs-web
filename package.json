@@ -1,0 +1,17 @@
+{
+  "name": "allyticlabs-web",
+  "private": true,
+  "description": "AllyticLabs company website (MERN stack)",
+  "workspaces": [
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "preview": "npm run preview -w client",
+    "lint": "npm run lint -w client"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

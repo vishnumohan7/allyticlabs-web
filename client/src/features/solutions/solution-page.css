@@ -1,0 +1,45 @@
+.overview-lead { font-size: 20px; color: var(--ink-2) }
+.overview-tags { margin-top: 22px }
+.overview-tags span { font-size: 14px; padding: 6px 14px }
+.cap-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px }
+.cap { background: #fff; border-radius: var(--r-md); padding: 30px; display: flex; flex-direction: column; gap: 10px }
+.cap .ic { width: 52px; height: 52px; border-radius: 16px; background: linear-gradient(135deg, var(--coral), var(--peach)); display: grid; place-items: center; font-family: var(--display); font-weight: 700 }
+.cap h3 { font-size: 21px } .cap p { color: var(--muted); font-size: 15px }
+.uses { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px }
+.use { border-top: 2px solid var(--coral); padding-top: 20px; display: flex; flex-direction: column; gap: 8px }
+.use h3 { font-size: 22px } .use p { color: var(--muted) }
+.flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px }
+.flow > div { background: #fff; border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 8px }
+.flow b { font-family: var(--display); font-size: 13px; letter-spacing: .1em; background: var(--ink); color: #fff; align-self: flex-start; padding: 4px 12px; border-radius: 999px }
+.flow h3 { font-size: 20px } .flow p { color: var(--muted); font-size: 15px }
+.deliv-card { background: #fff; border-radius: 28px; padding: 36px }
+.deliv-card .btn { margin-top: 28px }
+.deliv { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column }
+.deliv li { display: flex; gap: 14px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); font-weight: 500 }
+.faq details { border-bottom: 1px solid var(--line); padding: 22px 0 }
+.faq summary { font-family: var(--display); font-size: 20px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 44px }
+.faq summary::-webkit-details-marker { display: none }
+.faq summary::after { content: "+"; font-size: 30px; font-weight: 400; line-height: 1; transition: transform .3s }
+.faq details[open] summary::after { transform: rotate(45deg) }
+.faq p { color: var(--muted); margin-top: 10px; max-width: 760px }
+.pn { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 64px }
+.pn a { background: #fff; border-radius: 20px; padding: 24px 28px; display: flex; flex-direction: column; gap: 4px; transition: transform .3s var(--ease) }
+.pn a:hover { transform: translateY(-4px) }
+.pn a.r { text-align: right }
+.pn small { color: var(--muted) }
+.pn b { font-family: var(--display); font-size: 22px; font-weight: 600 }
+.mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+.mini a { background: #fff; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; transition: transform .4s var(--ease), box-shadow .4s }
+.mini a:hover { transform: translateY(-6px); box-shadow: 0 24px 50px rgba(31, 38, 44, .1) }
+.mini img { aspect-ratio: 3/2; object-fit: cover; width: 100% }
+.mini a > div { padding: 20px 22px; display: flex; flex-direction: column; gap: 6px }
+.mini h3 { font-size: 20px; line-height: 1.2 }
+.mini p { color: var(--muted); font-size: 15px }
+
+@media (max-width: 1024px) {
+  .mini, .flow { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 640px) {
+  .mini, .flow, .cap-grid, .pn { grid-template-columns: minmax(0, 1fr) }
+  .pn a.r { text-align: left }
+}

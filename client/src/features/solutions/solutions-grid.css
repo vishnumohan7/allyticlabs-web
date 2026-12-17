@@ -1,0 +1,33 @@
+/* Solutions grid: direction-aware hover overlay, 3D tilt and animated filtering */
+.sol-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+.sc { position: relative; display: flex; flex-direction: column; gap: 14px; min-height: 320px; padding: 34px; border-radius: 26px; background: #fff; overflow: hidden; isolation: isolate; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .6s var(--ease), box-shadow .5s }
+.sc.on { box-shadow: 0 30px 60px rgba(31, 38, 44, .2); transition: transform .15s linear, box-shadow .5s }
+.sc .fx { position: absolute; inset: 0; z-index: -1; background: var(--ink); transform: translateY(101%); transition: transform .55s var(--ease) }
+.sc .fx::before { content: ""; position: absolute; inset: 0; background: url('../../assets/img/banner.jpg') right/cover; opacity: .35 }
+.sc .fx::after { content: ""; position: absolute; right: -80px; bottom: -80px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(238, 148, 121, .6), transparent 70%) }
+.sc .top { display: flex; justify-content: space-between; align-items: flex-start }
+.sc .no { font-family: var(--display); font-weight: 700; font-size: 68px; line-height: .9; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1.5px var(--coral); transition: color .4s }
+.sc .thumb { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; opacity: 0; transform: translateY(10px) scale(.9); transition: .5s var(--ease) }
+.sc h3 { font-size: 24px; line-height: 1.15; margin-top: 18px; transition: color .4s }
+.sc p { color: var(--muted); font-size: 15px; transition: color .4s }
+.sc .go { margin-top: auto; display: inline-flex; gap: 12px; align-items: center; font-weight: 600; font-size: 14px; padding-top: 10px; transition: color .4s }
+.sc .go i { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(31, 38, 44, .25); display: grid; place-items: center; font-style: normal; transition: .45s var(--ease) }
+.sc.on h3, .sc.on .go, .sc:focus-visible h3, .sc:focus-visible .go { color: #fff }
+.sc.on p, .sc:focus-visible p { color: #CFD6DC }
+.sc.on .no, .sc:focus-visible .no { color: var(--coral) }
+.sc.on .thumb, .sc:focus-visible .thumb { opacity: 1; transform: none }
+.sc.on .go i, .sc:focus-visible .go i { background: var(--coral); border-color: var(--coral); color: var(--ink); transform: rotate(45deg) }
+.sc:focus-visible .fx { transform: none }
+.sc:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px }
+.sc.hide { display: none }
+.sc.rv { transition: opacity .9s var(--ease), transform .6s var(--ease), box-shadow .5s }
+.sc.rv.in { transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition-delay: 0s }
+.sc.rv.in.on { transition: opacity .9s var(--ease), transform .15s linear, box-shadow .5s }
+@media (hover: none) { .sc .thumb { opacity: 1; transform: none } }
+
+@media (max-width: 1024px) { .sol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+@media (max-width: 640px) {
+  .sol-grid { grid-template-columns: minmax(0, 1fr) }
+  .sc { min-height: 0; padding: 28px }
+  .sc .no { font-size: 54px }
+}
