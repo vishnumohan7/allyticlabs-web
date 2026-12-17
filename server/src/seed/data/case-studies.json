@@ -1,0 +1,32 @@
+[
+  {
+    "slug": "bronze-brass-website",
+    "title": "Bronze & Brass website",
+    "category": "Web development",
+    "summary": "A professional, clean brand website designed to showcase products and build trust with new customers.",
+    "img": "case-web.jpg",
+    "imgAlt": "Website design in warm bronze tones shown in a browser window",
+    "result": "[KEY RESULT]",
+    "sortOrder": 1
+  },
+  {
+    "slug": "shopify-app",
+    "title": "Shopify app",
+    "category": "App development",
+    "summary": "A practical, responsive Shopify app that solved a real workflow problem for a growing online store.",
+    "img": "case-app.jpg",
+    "imgAlt": "Two phone screens showing a shopping app",
+    "result": "[KEY RESULT]",
+    "sortOrder": 2
+  },
+  {
+    "slug": "your-next-ai-project",
+    "title": "[Your next AI project]",
+    "category": "AI & analytics",
+    "summary": "Space for an upcoming AI or machine learning case study.",
+    "img": "case-ai.jpg",
+    "imgAlt": "AI analytics dashboard illustration",
+    "result": "[KEY RESULT]",
+    "sortOrder": 3
+  }
+]

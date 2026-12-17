@@ -1,0 +1,138 @@
+import { sql } from 'drizzle-orm';
+import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+
+// Shared columns -------------------------------------------------------------
+const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity();
+const timestamps = () => ({
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow().$onUpdate(() => new Date()),
+});
+const ordering = () => ({
+  sortOrder: integer('sort_order').notNull().default(0),
+  isPublished: boolean('is_published').notNull().default(true),
+});
+
+// Content (read by the public site, managed by the admin area in Phase 4) ----
+
+export const solutions = pgTable(
+  'solutions',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    summary: text('summary').notNull(),
+    intro: text('intro').notNull(),
+    img: text('img').notNull(),
+    industries: text('industries').array().notNull().default(sql`'{}'::text[]`),
+    /** [{ title, text }] */
+    capabilities: jsonb('capabilities').notNull().default([]),
+    /** [{ title, text }] */
+    useCases: jsonb('use_cases').notNull().default([]),
+    deliverables: text('deliverables').array().notNull().default(sql`'{}'::text[]`),
+    ...ordering(),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('solutions_slug_key').on(t.slug), index('solutions_order_idx').on(t.isPublished, t.sortOrder)],
+);
+
+export const posts = pgTable(
+  'posts',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt').notNull(),
+    category: text('category').notNull(),
+    img: text('img').notNull(),
+    imgAlt: text('img_alt').notNull().default(''),
+    readMinutes: integer('read_minutes').notNull().default(5),
+    /** [{ heading, paragraphs: string[], list?: string[], callout?: string }] */
+    body: jsonb('body').notNull().default([]),
+    featured: boolean('featured').notNull().default(false),
+    isSample: boolean('is_sample').notNull().default(false),
+    status: text('status').notNull().default('draft'),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('posts_slug_key').on(t.slug),
+    index('posts_listing_idx').on(t.status, t.publishedAt.desc()),
+    index('posts_category_idx').on(t.category),
+    check('posts_status_check', sql`${t.status} in ('draft', 'published')`),
+    check('posts_read_minutes_check', sql`${t.readMinutes} > 0`),
+  ],
+);
+
+export const caseStudies = pgTable(
+  'case_studies',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    category: text('category').notNull(),
+    summary: text('summary').notNull(),
+    img: text('img').notNull(),
+    imgAlt: text('img_alt').notNull().default(''),
+    result: text('result'),
+    ...ordering(),
+    ...timestamps(),
+  },
+  (t) => [uniqueIndex('case_studies_slug_key').on(t.slug)],
+);
+
+export const testimonials = pgTable('testimonials', {
+  id: id(),
+  quote: text('quote').notNull(),
+  authorName: text('author_name').notNull(),
+  authorRole: text('author_role').notNull().default(''),
+  ...ordering(),
+  ...timestamps(),
+});
+
+export const teamMembers = pgTable('team_members', {
+  id: id(),
+  name: text('name').notNull(),
+  role: text('role').notNull(),
+  bio: text('bio').notNull().default(''),
+  img: text('img').notNull(),
+  linkedinUrl: text('linkedin_url'),
+  ...ordering(),
+  ...timestamps(),
+});
+
+// Leads (written by the public site) ------------------------------------------
+
+export const enquiries = pgTable(
+  'enquiries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone'),
+    service: text('service').notNull(),
+    message: text('message').notNull(),
+    status: text('status').notNull().default('new'),
+    userAgent: text('user_agent'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('enquiries_created_idx').on(t.createdAt.desc()),
+    check('enquiries_status_check', sql`${t.status} in ('new', 'contacted', 'closed', 'spam')`),
+  ],
+);
+
+export const newsletterSubscribers = pgTable(
+  'newsletter_subscribers',
+  {
+    id: id(),
+    email: text('email').notNull(),
+    status: text('status').notNull().default('subscribed'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    unsubscribedAt: timestamp('unsubscribed_at', { withTimezone: true }),
+  },
+  (t) => [
+    // Emails are stored lower-cased by the service; the index enforces uniqueness.
+    uniqueIndex('newsletter_subscribers_email_key').on(t.email),
+    check('newsletter_status_check', sql`${t.status} in ('subscribed', 'unsubscribed')`),
+  ],
+);

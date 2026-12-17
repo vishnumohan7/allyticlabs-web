@@ -1,0 +1,66 @@
+[
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-1.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 1
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-2.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 2
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-3.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 3
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-4.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 4
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-5.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 5
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-6.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 6
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-7.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 7
+  },
+  {
+    "name": "[Team member name]",
+    "role": "[Role]",
+    "bio": "[Short bio: experience, specialism and what they love building.]",
+    "img": "team-8.jpg",
+    "linkedinUrl": null,
+    "sortOrder": 8
+  }
+]

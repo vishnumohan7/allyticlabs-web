@@ -1,0 +1,315 @@
+[
+  {
+    "slug": "ai-document-processing",
+    "title": "AI Document Processing",
+    "summary": "Extract, classify and validate data from invoices, forms and contracts automatically.",
+    "intro": "Most teams still copy data out of PDFs, scans and emails by hand. We build document pipelines that read each file, pull out the fields you need, check them against your rules and send clean data straight into your systems.",
+    "img": "sol-documents.jpg",
+    "industries": [
+      "finance",
+      "insurance",
+      "health",
+      "public"
+    ],
+    "capabilities": [
+      {
+        "title": "Smart data extraction",
+        "text": "Read typed, scanned and handwritten documents and capture the fields that matter."
+      },
+      {
+        "title": "Automatic classification",
+        "text": "Sort invoices, claims, IDs and contracts into the right workflow as they arrive."
+      },
+      {
+        "title": "Validation rules",
+        "text": "Cross-check values against your business rules and flag anything that needs a human eye."
+      },
+      {
+        "title": "System integration",
+        "text": "Push verified data into your ERP, CRM or database through secure APIs."
+      }
+    ],
+    "useCases": [
+      {
+        "title": "Banking & finance",
+        "text": "Faster onboarding and loan document checks."
+      },
+      {
+        "title": "Insurance",
+        "text": "Claims intake without manual re-keying."
+      },
+      {
+        "title": "Healthcare",
+        "text": "Digitising patient forms and records."
+      }
+    ],
+    "deliverables": [
+      "Document audit and field mapping",
+      "Extraction models trained on your document types",
+      "Review screen for flagged exceptions",
+      "Integration with your existing systems",
+      "Training and handover documentation"
+    ],
+    "sortOrder": 1
+  },
+  {
+    "slug": "predictive-analytics",
+    "title": "Predictive Analytics & Forecasting",
+    "summary": "Forecast demand, revenue and risk from your historical data so you can plan with confidence.",
+    "intro": "Your data already holds patterns about what happens next. We turn it into forecasts and risk scores your team can act on, delivered in clear dashboards rather than spreadsheets.",
+    "img": "sol-predictive.jpg",
+    "industries": [
+      "retail",
+      "manufacturing",
+      "finance"
+    ],
+    "capabilities": [
+      {
+        "title": "Demand forecasting",
+        "text": "Predict sales and stock needs by product, location and season."
+      },
+      {
+        "title": "Risk scoring",
+        "text": "Spot likely churn, late payments or fraud before they happen."
+      },
+      {
+        "title": "What-if scenarios",
+        "text": "Test pricing, staffing or budget changes before you commit."
+      },
+      {
+        "title": "Live dashboards",
+        "text": "Forecasts that refresh automatically as new data arrives."
+      }
+    ],
+    "useCases": [
+      {
+        "title": "Retail & e-commerce",
+        "text": "Stock planning and promotion timing."
+      },
+      {
+        "title": "Manufacturing",
+        "text": "Production and maintenance planning."
+      },
+      {
+        "title": "Banking & finance",
+        "text": "Credit risk and cash-flow forecasting."
+      }
+    ],
+    "deliverables": [
+      "Data readiness review",
+      "Forecasting models with accuracy reports",
+      "Interactive dashboard",
+      "Automated data refresh pipeline",
+      "Model monitoring and retraining plan"
+    ],
+    "sortOrder": 2
+  },
+  {
+    "slug": "ai-assistants",
+    "title": "AI Assistants & Knowledge Base",
+    "summary": "Chat assistants that answer customer and staff questions from your own documents and data.",
+    "intro": "Customers and staff ask the same questions every day. We build AI assistants grounded in your own policies, manuals and product data, so answers are accurate, consistent and available around the clock.",
+    "img": "sol-assistant.jpg",
+    "industries": [
+      "health",
+      "finance",
+      "retail",
+      "public"
+    ],
+    "capabilities": [
+      {
+        "title": "Answers from your content",
+        "text": "Responses drawn from your documents, with sources shown."
+      },
+      {
+        "title": "Website & app chat",
+        "text": "Embed the assistant where your customers already are."
+      },
+      {
+        "title": "Internal help desk",
+        "text": "Give staff instant answers on HR, IT and process questions."
+      },
+      {
+        "title": "Human handover",
+        "text": "Pass complex conversations to your team with full context."
+      }
+    ],
+    "useCases": [
+      {
+        "title": "Healthcare",
+        "text": "Appointment and patient information questions."
+      },
+      {
+        "title": "Retail & e-commerce",
+        "text": "Order, product and returns support."
+      },
+      {
+        "title": "Public sector",
+        "text": "Citizen service and FAQ automation."
+      }
+    ],
+    "deliverables": [
+      "Content audit and knowledge structure",
+      "Configured assistant with your tone of voice",
+      "Website or app chat widget",
+      "Admin panel to update content",
+      "Conversation analytics"
+    ],
+    "sortOrder": 3
+  },
+  {
+    "slug": "computer-vision",
+    "title": "Computer Vision Solutions",
+    "summary": "Detect defects, count stock and monitor sites automatically from images and video.",
+    "intro": "Cameras capture far more than people can review. Our computer vision systems watch for the things that matter to you, from product defects to shelf gaps, and alert your team in real time.",
+    "img": "sol-vision.jpg",
+    "industries": [
+      "manufacturing",
+      "retail",
+      "health"
+    ],
+    "capabilities": [
+      {
+        "title": "Quality inspection",
+        "text": "Spot defects on the production line as they happen."
+      },
+      {
+        "title": "Object detection & counting",
+        "text": "Track stock, vehicles or items automatically."
+      },
+      {
+        "title": "Safety monitoring",
+        "text": "Flag missing protective equipment or restricted-zone entry."
+      },
+      {
+        "title": "Image analysis",
+        "text": "Classify and tag large image libraries in minutes."
+      }
+    ],
+    "useCases": [
+      {
+        "title": "Manufacturing",
+        "text": "Automated visual quality control."
+      },
+      {
+        "title": "Retail & e-commerce",
+        "text": "Shelf monitoring and product tagging."
+      },
+      {
+        "title": "Healthcare",
+        "text": "Support for medical image review workflows."
+      }
+    ],
+    "deliverables": [
+      "Camera and data assessment",
+      "Trained detection models",
+      "Real-time alert system",
+      "Reporting dashboard",
+      "Deployment on cloud or edge devices"
+    ],
+    "sortOrder": 4
+  },
+  {
+    "slug": "process-automation",
+    "title": "Intelligent Process Automation",
+    "summary": "Automate repetitive, rule-based work across your tools so your team can focus on what matters.",
+    "intro": "Approvals, data entry, reports and hand-offs eat hours every week. We map your processes, then combine workflow automation with AI to run them end to end, with people stepping in only where judgement is needed.",
+    "img": "sol-automation.jpg",
+    "industries": [
+      "finance",
+      "manufacturing",
+      "public",
+      "health"
+    ],
+    "capabilities": [
+      {
+        "title": "Workflow automation",
+        "text": "Connect your apps so data and tasks move without manual steps."
+      },
+      {
+        "title": "AI decision steps",
+        "text": "Let models classify, route and prioritise work."
+      },
+      {
+        "title": "Approvals & alerts",
+        "text": "Keep people in the loop at the right moments."
+      },
+      {
+        "title": "Audit trail",
+        "text": "Every automated step is logged and traceable."
+      }
+    ],
+    "useCases": [
+      {
+        "title": "Banking & finance",
+        "text": "Reconciliation and compliance reporting."
+      },
+      {
+        "title": "Manufacturing",
+        "text": "Order processing and supplier updates."
+      },
+      {
+        "title": "Public sector",
+        "text": "Application and permit processing."
+      }
+    ],
+    "deliverables": [
+      "Process mapping workshop",
+      "Automated workflows for priority processes",
+      "Exception handling and alerts",
+      "Monitoring dashboard",
+      "Runbook and team training"
+    ],
+    "sortOrder": 5
+  },
+  {
+    "slug": "smart-commerce",
+    "title": "Smart Commerce & Personalisation",
+    "summary": "Recommend the right products to each shopper and grow average order value.",
+    "intro": "Shoppers expect stores to understand what they want. We add recommendation engines, smart search and personalised content to your web store or app, built on your own catalogue and customer behaviour.",
+    "img": "sol-personalise.jpg",
+    "industries": [
+      "retail"
+    ],
+    "capabilities": [
+      {
+        "title": "Product recommendations",
+        "text": "Suggest relevant items on product, cart and email touchpoints."
+      },
+      {
+        "title": "Smart search",
+        "text": "Understand what shoppers mean, not just what they type."
+      },
+      {
+        "title": "Personalised content",
+        "text": "Tailor banners and offers to each visitor."
+      },
+      {
+        "title": "Store integrations",
+        "text": "Works with Shopify and custom e-commerce platforms."
+      }
+    ],
+    "useCases": [
+      {
+        "title": "Retail & e-commerce",
+        "text": "Recommendations and cross-selling."
+      },
+      {
+        "title": "Fashion & lifestyle",
+        "text": "Style-based suggestions."
+      },
+      {
+        "title": "Marketplaces",
+        "text": "Better product discovery across large catalogues."
+      }
+    ],
+    "deliverables": [
+      "Catalogue and data review",
+      "Recommendation and search models",
+      "Store or app integration",
+      "A/B testing setup",
+      "Performance reporting"
+    ],
+    "sortOrder": 6
+  }
+]

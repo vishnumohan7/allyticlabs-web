@@ -1,0 +1,61 @@
+import { resolve } from 'node:path';
+import { loadEnv } from './config/env.js';
+import { createApp } from './app.js';
+import { createDatabase } from './db/client.js';
+import { createLogger } from './lib/logger.js';
+import { seedIfEmpty } from './seed/seed.js';
+import { createMailer } from './services/mailer.js';
+
+const env = loadEnv();
+const logger = createLogger({ level: env.LOG_LEVEL, pretty: !env.isProd && !env.isTest });
+
+const database = await createDatabase({
+  url: env.DATABASE_URL,
+  ssl: env.DATABASE_SSL,
+  poolMax: env.DATABASE_POOL_MAX,
+  pgliteDir: env.DATABASE_URL ? null : resolve(env.PGLITE_DIR),
+});
+if (!env.DATABASE_URL) logger.warn(`DATABASE_URL not set — using embedded ${database.driver}. Set DATABASE_URL to use PostgreSQL.`);
+
+if (env.DB_MIGRATE_ON_START) {
+  await database.migrate();
+  logger.info('Database migrations up to date');
+}
+if (env.DB_SEED_IF_EMPTY && (await seedIfEmpty(database.db))) logger.info('Empty database seeded with initial content');
+
+const mailer = await createMailer(env, logger);
+if (!mailer.enabled) logger.warn('SMTP not configured — enquiry notifications will be logged, not emailed');
+
+const app = createApp({ env, database, logger, mailer });
+const server = app.listen(env.PORT, () => logger.info(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV}, ${database.driver})`));
+server.on('error', async (err) => {
+  logger.fatal(err.code === 'EADDRINUSE' ? `Port ${env.PORT} is already in use. Set PORT to a free port.` : { err }, 'Server failed to start');
+  await database.close().catch(() => {});
+  process.exit(1);
+});
+// Keep idle connections open slightly longer than typical load balancers (60s) to avoid 502s.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+
+let shuttingDown = false;
+async function shutdown(signal, code = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  logger.info(`${signal} received, shutting down`);
+  const force = setTimeout(() => {
+    logger.error('Forced shutdown after timeout');
+    process.exit(1);
+  }, 10_000).unref();
+  server.close(async () => {
+    await database.close().catch((err) => logger.error({ err }, 'Error closing database'));
+    clearTimeout(force);
+    process.exit(code);
+  });
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('unhandledRejection', (err) => {
+  logger.fatal({ err }, 'Unhandled promise rejection');
+  shutdown('unhandledRejection', 1);
+});

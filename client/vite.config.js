@@ -9,8 +9,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    // The Express API (Phase 2) runs on :5000; the client always calls relative /api URLs.
-    proxy: { '/api': { target: 'http://localhost:5000', changeOrigin: true } },
+    // The Express API runs on :5050 (5000 is taken by macOS AirPlay); the client always calls relative /api URLs.
+    proxy: { '/api': { target: process.env.API_PROXY_TARGET || 'http://localhost:5050', changeOrigin: true } },
   },
   build: {
     target: 'es2022',

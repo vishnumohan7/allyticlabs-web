@@ -1,17 +1,24 @@
 {
   "name": "allyticlabs-web",
   "private": true,
-  "description": "AllyticLabs company website (MERN stack)",
+  "description": "AllyticLabs company website (PERN stack: PostgreSQL, Express, React, Node)",
   "workspaces": [
-    "client"
+    "client",
+    "server"
   ],
   "scripts": {
-    "dev": "npm run dev -w client",
+    "dev": "concurrently -k -n api,web -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "preview": "npm run preview -w client",
-    "lint": "npm run lint -w client"
+    "lint": "npm run lint -w client && npm run lint -w server",
+    "test": "npm run test -w server",
+    "dev:api": "npm run dev -w server",
+    "dev:web": "npm run dev -w client"
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
