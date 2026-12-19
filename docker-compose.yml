@@ -1,0 +1,70 @@
+# Production-like stack on one machine: PostgreSQL + API + server-rendered website.
+#   echo "SESSION_SECRET=$(openssl rand -hex 32)" >> .env    # once
+#   docker compose up --build                                # → http://localhost:8080
+# Data lives in named volumes (database, uploaded images). The website is the only public port.
+name: allyticlabs
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: allyticlabs
+      POSTGRES_USER: allyticlabs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-allyticlabs}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U allyticlabs -d allyticlabs']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    image: allyticlabs-api:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    environment:
+      DATABASE_URL: postgres://allyticlabs:${POSTGRES_PASSWORD:-allyticlabs}@db:5432/allyticlabs
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env (at least 32 characters)}
+      CORS_ORIGINS: ${SITE_ORIGIN:-http://localhost:8080}
+      # The web server is the one proxy in front of the API.
+      TRUST_PROXY: 1
+      # Load the starter content into an empty database (turn off once real content exists).
+      DB_SEED_IF_EMPTY: ${DB_SEED_IF_EMPTY:-true}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      ENQUIRY_NOTIFY_TO: ${ENQUIRY_NOTIFY_TO:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    volumes:
+      - uploads:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    image: allyticlabs-web:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+      args:
+        VITE_SITE_URL: ${SITE_ORIGIN:-http://localhost:8080}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+    environment:
+      API_ORIGIN: http://api:5050
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    ports:
+      - '${WEB_PORT:-8080}:4173'
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  uploads:
