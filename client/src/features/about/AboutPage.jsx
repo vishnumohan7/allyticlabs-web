@@ -2,7 +2,6 @@ import { useRef } from 'react';
 import { Link, useLoaderData } from 'react-router';
 import { ABOUT_STATS, MANIFESTO, PILLARS, VALUES } from '@/content/about';
 import { getTeam } from '@/services/content';
-import { imageUrl } from '@/lib/images';
 import { pad2 } from '@/lib/format';
 import { useScrollFrame } from '@/hooks/useScrollFrame';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -14,6 +13,7 @@ import { Seo } from '@/components/ui/Seo';
 import { breadcrumbLd } from '@/lib/seo';
 import { StarIcon } from '@/components/ui/icons';
 import './about.css';
+import { Picture } from '@/components/ui/Picture';
 
 const WORDS = MANIFESTO.split(' ');
 
@@ -28,7 +28,7 @@ function Orbit({ team }) {
   const inner = team.slice(5);
   const face = (member, i, n, distance) => (
     <div className="face" key={member.id} style={{ '--a': `${(360 / n) * i}deg`, '--d': distance }}>
-      <span><img src={imageUrl(member.img)} alt="" width="76" height="76" decoding="async" /></span>
+      <span><Picture src={member.img} sizes="76px" alt="" width="76" height="76" decoding="async" /></span>
     </div>
   );
   return (
@@ -77,7 +77,7 @@ function Team({ team }) {
         return (
           <Reveal as="article" className="tm" key={m.id} style={{ transitionDelay: delay }} tabIndex={0}>
             <div className="photo" style={{ transitionDelay: delay }}>
-              <img src={imageUrl(m.img)} alt={`Portrait of ${m.name}`} width="600" height="750" loading="lazy" decoding="async" />
+              <Picture src={m.img} sizes="(max-width: 700px) 50vw, 25vw" alt={`Portrait of ${m.name}`} width="600" height="750" loading="lazy" decoding="async" />
               <div className="bio">
                 {m.bio}
                 {m.linkedinUrl && (
@@ -199,7 +199,7 @@ export default function AboutPage() {
               </div>
             </div>
             <div className="mini-faces" aria-hidden="true">
-              {team.slice(0, 4).map((m) => <img key={m.id} src={imageUrl(m.img)} alt="" width="84" height="84" loading="lazy" decoding="async" />)}
+              {team.slice(0, 4).map((m) => <Picture key={m.id} src={m.img} sizes="84px" alt="" width="84" height="84" loading="lazy" decoding="async" />)}
               <span className="plus">+</span>
             </div>
           </Reveal>

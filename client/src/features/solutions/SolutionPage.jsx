@@ -1,7 +1,6 @@
 import { data, Link, useLoaderData } from 'react-router';
 import { DELIVERY_FLOW, INDUSTRIES, SOLUTION_FAQ } from '@/content/solutions';
 import { getSolution } from '@/services/content';
-import { imageUrl } from '@/lib/images';
 import { pad2 } from '@/lib/format';
 import { PageHero } from '@/components/ui/PageHero';
 import { Reveal } from '@/components/ui/Reveal';
@@ -11,6 +10,7 @@ import { Seo } from '@/components/ui/Seo';
 import { breadcrumbLd, serviceLd } from '@/lib/seo';
 import { StarIcon } from '@/components/ui/icons';
 import './solution-page.css';
+import { Picture } from '@/components/ui/Picture';
 
 export async function loader({ params }) {
   const result = await getSolution(params.slug);
@@ -41,7 +41,7 @@ export default function SolutionPage() {
             </div>
           </div>
           {/* Above the fold: load eagerly with high priority (LCP image). */}
-          <img className="ph-img" src={imageUrl(s.img)} alt={`Illustration for ${s.title}`} width="1200" height="800" fetchPriority="high" />
+          <Picture className="ph-img" src={s.img} sizes="(max-width: 900px) 100vw, 50vw" alt={`Illustration for ${s.title}`} width="1200" height="800" fetchPriority="high" />
         </div>
       </PageHero>
 
@@ -147,7 +147,7 @@ export default function SolutionPage() {
           <div className="mini">
             {related.map((x) => (
               <Link key={x.slug} to={`/solutions/${x.slug}`}>
-                <img src={imageUrl(x.img)} alt="" width="1200" height="800" loading="lazy" decoding="async" />
+                <Picture src={x.img} sizes="(max-width: 900px) 100vw, 33vw" alt="" width="1200" height="800" loading="lazy" decoding="async" />
                 <div><h3>{x.title}</h3><p>{x.summary}</p></div>
               </Link>
             ))}

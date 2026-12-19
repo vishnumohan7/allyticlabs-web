@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
-import { imageUrl } from '@/lib/images';
 import { formatDate, isoDate } from '@/lib/format';
 import { Reveal } from '@/components/ui/Reveal';
+import { Picture } from '@/components/ui/Picture';
 
 export function PostDate({ post }) {
   return post.publishedAt ? <time dateTime={isoDate(post.publishedAt)}>{formatDate(post.publishedAt)}</time> : null;
@@ -12,7 +12,7 @@ export function FeaturedPost({ post, className = '', eager = false }) {
   return (
     <Reveal as={Link} to={`/blog/${post.slug}`} className={`post ${className}`.trim()}>
       <div className="im">
-        <img src={imageUrl(post.img)} alt={post.imgAlt ?? ''} width="1200" height="700" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+        <Picture src={post.img} sizes="(max-width: 900px) 100vw, 60vw" alt={post.imgAlt ?? ''} width="1200" height="700" loading={eager ? 'eager' : 'lazy'} decoding="async" />
       </div>
       <div className="bd">
         <span className="cat"><b>{post.category}</b> {post.isSample ? 'Sample' : <PostDate post={post} />}</span>
@@ -29,7 +29,7 @@ export function PostCard({ post }) {
   return (
     <Reveal as={Link} to={`/blog/${post.slug}`} className="bcard">
       <div className="im">
-        <img src={imageUrl(post.img)} alt="" width="1200" height="700" loading="lazy" decoding="async" />
+        <Picture src={post.img} sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" alt="" width="1200" height="700" loading="lazy" decoding="async" />
       </div>
       <div className="bd">
         <span className="post-meta">

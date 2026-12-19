@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { imageUrl } from '@/lib/images';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { ChevronIcon } from '@/components/ui/icons';
 import { Deferred } from '@/components/ui/Deferred';
+import { Picture } from '@/components/ui/Picture';
 
 const GAP = 20;
 
@@ -88,7 +88,7 @@ export function CaseStudies({ items }) {
             list.map((c, i) => (
               <Reveal as="article" className="case" delay={Math.min(i, 3)} key={c.slug}>
                 <div className="im">
-                  <img src={imageUrl(c.img)} alt={c.imgAlt} width="1200" height="800" loading="lazy" decoding="async" draggable="false" />
+                  <Picture src={c.img} sizes="(max-width: 700px) 90vw, 600px" alt={c.imgAlt} width="1200" height="800" loading="lazy" decoding="async" draggable="false" />
                 </div>
                 <div className="bd">
                   <span className="eyebrow">{c.category}</span>

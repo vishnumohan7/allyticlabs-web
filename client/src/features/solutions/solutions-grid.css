@@ -3,7 +3,7 @@
 .sc { position: relative; display: flex; flex-direction: column; gap: 14px; min-height: 320px; padding: 34px; border-radius: 26px; background: #fff; overflow: hidden; isolation: isolate; transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .6s var(--ease), box-shadow .5s }
 .sc.on { box-shadow: 0 30px 60px rgba(31, 38, 44, .2); transition: transform .15s linear, box-shadow .5s }
 .sc .fx { position: absolute; inset: 0; z-index: -1; background: var(--ink); transform: translateY(101%); transition: transform .55s var(--ease) }
-.sc .fx::before { content: ""; position: absolute; inset: 0; background: url('../../assets/img/banner.jpg') right/cover; opacity: .35 }
+.sc .fx::before { content: ""; position: absolute; inset: 0; background: var(--art-sm) right/cover; /* from src/lib/art.js */ opacity: .35 }
 .sc .fx::after { content: ""; position: absolute; right: -80px; bottom: -80px; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, rgba(238, 148, 121, .6), transparent 70%) }
 .sc .top { display: flex; justify-content: space-between; align-items: flex-start }
 .sc .no { font-family: var(--display); font-weight: 700; font-size: 68px; line-height: .9; letter-spacing: -.04em; color: transparent; -webkit-text-stroke: 1.5px var(--coral); transition: color .4s }

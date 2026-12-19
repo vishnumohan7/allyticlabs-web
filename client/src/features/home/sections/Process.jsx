@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import { PROCESS_STEPS } from '@/content/site';
-import { imageUrl } from '@/lib/images';
 import { pad2 } from '@/lib/format';
 import { useAutoAdvance } from '@/hooks/useAutoAdvance';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
+import { Picture } from '@/components/ui/Picture';
 
 export function Process() {
   const [active, setActive] = useAutoAdvance(PROCESS_STEPS.length, 6000);
@@ -39,10 +39,11 @@ export function Process() {
           </div>
           <Reveal className="proc-media" id="step-panel" role="tabpanel" aria-labelledby={`step-tab-${active}`}>
             {PROCESS_STEPS.map((s, i) => (
-              <img
+              <Picture
                 key={s.img}
                 className={i === active ? 'on' : undefined}
-                src={imageUrl(s.img)}
+                src={s.img}
+                sizes="(max-width: 900px) 100vw, 50vw"
                 alt={i === active ? s.alt : ''}
                 width="960"
                 height="720"

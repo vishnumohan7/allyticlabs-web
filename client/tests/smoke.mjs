@@ -105,6 +105,8 @@ try {
     check(/<meta property="og:image" content="https:\/\/allyticlabs\.com\/assets\/[^"]+"/.test(post.html), 'article og:image is an absolute URL');
     check(/<head>[\s\S]*<link rel="stylesheet" crossorigin href="\/assets\/blog-[^"]+\.css">[\s\S]*<\/head>/.test(post.html), 'lazy page CSS is linked in <head> (no unstyled flash)');
     check(post.html.includes('<h2 id='), 'article body is in the HTML');
+    check(/<picture><source type="image\/avif" srcSet="[^"]+ 480w, [^"]+ 800w, [^"]+ 1200w" sizes="[^"]+"\/><source type="image\/webp"/.test(post.html), 'article cover is responsive (AVIF/WebP srcset)');
+    check(/--art-lg:image-set\(url\(&quot;\/assets\/banner-[^&]+\.avif&quot;\)/.test(home.html), 'banner art uses AVIF/WebP');
 
     const sol = await fetchHtml('/solutions/ai-document-processing');
     check(sol.html.includes('"@type":"Service"') && sol.html.includes('"@type":"BreadcrumbList"'), 'solution has Service + breadcrumb JSON-LD');
@@ -316,6 +318,8 @@ try {
   check((await site.locator('h1').innerText()).toLowerCase() === 'smoke test article (edited)', 'published post appears on the website');
   check((await site.locator('.toc a').count()) === 2 && (await site.locator('.prose blockquote').count()) === 1, 'article renders Markdown (contents + callout)');
   check((await site.locator('.cover img').getAttribute('src')).startsWith('/uploads/'), 'article uses the uploaded cover image');
+  check(/-480\.webp 480w, .+-960\.webp 960w, .+-1600\.webp 1600w$/.test(await site.locator('.cover source').getAttribute('srcset')), 'uploaded cover has a responsive srcset');
+  check(await site.locator('.cover img').evaluate((img) => img.complete && img.naturalWidth > 0), 'uploaded cover loads');
   await site.close();
 
   await page.locator('.adm-side nav').getByRole('link', { name: 'Enquiries' }).click();

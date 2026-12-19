@@ -1,13 +1,14 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { INDUSTRIES, SOLUTION_FILTERS } from '@/content/solutions';
-import { imageUrl } from '@/lib/images';
 import { pad2 } from '@/lib/format';
 import { useInView } from '@/hooks/useInView';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 import { Reveal } from '@/components/ui/Reveal';
 import { ArrowUpRightIcon } from '@/components/ui/icons';
 import './solutions-grid.css';
+import { Picture } from '@/components/ui/Picture';
+import { BANNER_ART } from '@/lib/art';
 
 const EASE = 'cubic-bezier(.2,.7,.2,1)';
 const OFFSCREEN = { top: 'translateY(-101%)', bottom: 'translateY(101%)', left: 'translateX(-101%)', right: 'translateX(101%)' };
@@ -90,7 +91,7 @@ function SolutionCard({ solution, index, hidden, register }) {
       <span className="fx" ref={fx} aria-hidden="true" onTransitionEnd={onOverlayEnd} />
       <div className="top">
         <span className="no" aria-hidden="true">{pad2(index + 1)}</span>
-        <img className="thumb" src={imageUrl(solution.img)} alt="" width="1200" height="800" loading="lazy" decoding="async" />
+        <Picture className="thumb" src={solution.img} sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" alt="" width="1200" height="800" loading="lazy" decoding="async" />
       </div>
       <h3>{solution.title}</h3>
       <p>{solution.summary}</p>
@@ -151,7 +152,7 @@ export function SolutionsGrid({ solutions }) {
           </button>
         ))}
       </Reveal>
-      <div className="sol-grid">
+      <div className="sol-grid" style={BANNER_ART}>
         {solutions.map((s, i) => (
           <SolutionCard
             key={s.slug}

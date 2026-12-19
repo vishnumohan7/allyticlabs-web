@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { data, Link, useLoaderData } from 'react-router';
 import { getPost } from '@/services/content';
-import { imageUrl } from '@/lib/images';
 import { readTime } from '@/lib/format';
 import { useScrollFrame } from '@/hooks/useScrollFrame';
 import { Breadcrumbs } from '@/components/ui/PageHero';
@@ -10,6 +9,7 @@ import { Seo } from '@/components/ui/Seo';
 import { articleLd, breadcrumbLd } from '@/lib/seo';
 import { PostCard, PostDate } from './PostCards';
 import './blog.css';
+import { Picture } from '@/components/ui/Picture';
 
 export async function loader({ params }) {
   const result = await getPost(params.slug);
@@ -87,7 +87,7 @@ export default function PostPage() {
         </div>
       </section>
       <div className="cover">
-        <img src={imageUrl(post.img)} alt={post.imgAlt ?? ''} width="1200" height="700" fetchPriority="high" />
+        <Picture src={post.img} sizes="(max-width: 1240px) 100vw, 1200px" alt={post.imgAlt ?? ''} width="1200" height="700" fetchPriority="high" />
       </div>
 
       <div className="art">

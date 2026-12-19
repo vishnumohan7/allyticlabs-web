@@ -1,11 +1,14 @@
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { imagetools } from 'vite-imagetools';
 
 const API_TARGET = process.env.API_PROXY_TARGET || 'http://localhost:5050';
 
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react()],
+  // imagetools: `?w=…&format=avif;webp&as=picture` imports become responsive image sets at build
+  // time (src/lib/images.js). Encoded images are cached in node_modules/.cache/imagetools.
+  plugins: [react(), imagetools()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

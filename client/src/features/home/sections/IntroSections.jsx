@@ -1,12 +1,12 @@
 import { Link } from 'react-router';
 import { ABOUT_CHECKS, HOME_STATS, SERVICES, SPOTLIGHT_POINTS } from '@/content/site';
-import { imageUrl } from '@/lib/images';
 import { pad2 } from '@/lib/format';
 import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { CountUp } from '@/components/ui/CountUp';
 import { ICON_PATHS } from '@/components/ui/iconPaths';
 import { StrokeIcon } from '@/components/ui/icons';
+import { Picture } from '@/components/ui/Picture';
 
 export function Stats() {
   return (
@@ -28,7 +28,7 @@ export function AboutIntro() {
     <section className="section" id="about">
       <div className="wrap about">
         <Reveal className="about-media">
-          <img src={imageUrl('about.jpg')} alt="Abstract illustration of a glowing core connected to a network of nodes" width="1200" height="960" loading="lazy" decoding="async" />
+          <Picture src="about.jpg" sizes="(max-width: 900px) 100vw, 50vw" alt="Abstract illustration of a glowing core connected to a network of nodes" width="1200" height="960" loading="lazy" decoding="async" />
           <div className="badge">
             <span className="ic"><StrokeIcon d={ICON_PATHS.shield} size={22} width={2} /></span>
             <div><b>Built on trust</b><small>Creativity + analytics</small></div>
@@ -91,7 +91,7 @@ export function Spotlight() {
             <Reveal delay={3}><Link to="/#contact" className="btn btn-white">Talk to an AI specialist</Link></Reveal>
           </div>
           <Reveal className="spot-media" delay={2}>
-            <img src={imageUrl('case-ai.jpg')} alt="Illustration of an AI analytics dashboard with a growth chart and progress rings" width="1200" height="800" loading="lazy" decoding="async" />
+            <Picture src="case-ai.jpg" sizes="(max-width: 900px) 100vw, 50vw" alt="Illustration of an AI analytics dashboard with a growth chart and progress rings" width="1200" height="800" loading="lazy" decoding="async" />
             <span className="live"><i />Live insights</span>
           </Reveal>
         </div>

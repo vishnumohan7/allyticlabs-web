@@ -2,11 +2,12 @@ import { Link } from 'react-router';
 import { COMPANY } from '@/content/site';
 import { StarIcon } from './icons';
 import { Reveal } from './Reveal';
+import { BANNER_ART } from '@/lib/art';
 
 /** Dark image banner with a "book a call" call to action. */
 export function CtaBanner({ title, text, pill, checks, compact = false, titleId }) {
   return (
-    <Reveal as="section" className={`banner${compact ? ' compact' : ''}`} aria-labelledby={titleId}>
+    <Reveal as="section" className={`banner${compact ? ' compact' : ''}`} aria-labelledby={titleId} style={BANNER_ART}>
       <div className="banner-in">
         {pill && (
           <span className="pill" style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}>

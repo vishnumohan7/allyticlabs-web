@@ -226,8 +226,11 @@ describe('uploads', () => {
     const png = await sharp({ create: { width: 3000, height: 1500, channels: 3, background: '#ff8866' } }).png().toBuffer();
     const res = await editor.post('/api/admin/uploads').attach('file', png, { filename: '../../evil.png', contentType: 'image/png' });
     expect(res.status).toBe(201);
-    expect(res.body.data).toMatchObject({ width: 1600, height: 800, url: expect.stringMatching(/^\/uploads\/\d{4}\/\d{2}\/[\w-]+\.webp$/) });
+    expect(res.body.data).toMatchObject({ width: 1600, height: 800, url: expect.stringMatching(/^\/uploads\/\d{4}\/\d{2}\/[\w-]+-1600\.webp$/) });
     expect(existsSync(join(ctx.uploadDir, res.body.data.url.replace('/uploads/', '')))).toBe(true);
+    const file = res.body.data.url.replace('/uploads/', '');
+    expect(file).toMatch(/-1600\.webp$/);
+    for (const w of [960, 480]) expect(existsSync(join(ctx.uploadDir, file.replace('-1600.webp', `-${w}.webp`)))).toBe(true);
 
     const served = await request(ctx.app).get(res.body.data.url);
     expect(served.status).toBe(200);
