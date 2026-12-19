@@ -188,8 +188,25 @@ _Changed from MongoDB to PostgreSQL at the user's request; the stack is now PERN
 
 **Tests**: 74 API tests (+17), 108 browser smoke checks (+40), Lighthouse budget script.
 
-## Phase 6: Deployment and operations
-- [ ] Dockerfiles (client static/nginx or CDN; API on Node)
-- [ ] CI (GitHub Actions): lint → test → build → smoke on every PR
-- [ ] Hosting: client on a CDN (Vercel/Netlify/Cloudflare), API on Node + managed PostgreSQL (Neon / Supabase / RDS)
-- [ ] HTTPS, security headers, long-term caching for `/assets/*`, uptime monitoring, error tracking (Sentry)
+## Phase 6: Deployment and operations ✅
+**Containers**
+- [x] Multi-stage Dockerfiles on Node 22 (slim, non-root, production dependencies only, health checks): `server/Dockerfile` (API, migrations on start, uploads volume at `/data`) and `client/Dockerfile` (SSR web server + built assets)
+- [x] `docker-compose.yml`: PostgreSQL 17 + API + website, the production stack on one machine (`docker compose up --build`)
+
+**CI (GitHub Actions)**
+- [x] Every push and pull request: lint → API tests → build → browser smoke test → Lighthouse budget (reports kept as artifacts)
+- [x] Both images built and started with Docker Compose on real PostgreSQL; pages, sitemap and `/readyz` checked
+
+**Hardening**
+- [x] Content-Security-Policy with hashes for the inline data scripts (no `unsafe-inline` scripts); `X-Frame-Options`, `nosniff`, referrer and permissions policies, COOP; HSTS and `upgrade-insecure-requests` over HTTPS
+- [x] Lazy page sections are rendered in place on the server (no inline swap scripts)
+- [x] `/healthz` (liveness) and `/readyz` (web → API → database) for the platform and uptime monitoring
+- [x] JSON access logs; graceful shutdown on SIGTERM; keep-alive timeouts suited to load balancers
+- [x] Long-term caching: `/assets/*` and uploads immutable for a year; HTML cacheable by a CDN for 60 s with stale-while-revalidate
+- [x] Optional error tracking (Sentry or compatible) for the API, server rendering and the browser; loaded only when a DSN is set, no personal data sent
+
+**Docs**: [DEPLOYMENT.md](DEPLOYMENT.md) covers configuration, first deployment, caching, security, monitoring, backups and rollbacks.
+
+**Needs your accounts**
+- [ ] Hosting for the two containers + managed PostgreSQL, domain and HTTPS
+- [ ] Uptime monitor on `/readyz`; Sentry project DSNs
