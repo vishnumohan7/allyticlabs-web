@@ -239,7 +239,9 @@ try {
   await page.getByLabel('Password').fill(ADMIN_PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL('**/admin', { timeout: 5000 }).catch(() => {});
-  check((await page.locator('h1').innerText()).startsWith('Welcome back'), 'signs in to the dashboard');
+  // The dashboard heading appears once its lazy chunk has loaded.
+  const welcome = page.locator('h1', { hasText: 'Welcome back' });
+  check(await welcome.waitFor({ timeout: 5000 }).then(() => true, () => false), 'signs in to the dashboard');
   check((await page.locator('.adm-stat', { hasText: 'Published posts' }).locator('b').innerText()) === '6', 'dashboard shows post counts');
   check((await page.locator('.adm-stat', { hasText: 'New enquiries' }).locator('b').innerText()) === '1', 'dashboard shows the new enquiry from the contact form');
   check(Number((await page.locator('.adm-traffic-sum b').first().innerText()).replace(/\D/g, '')) > 10, 'dashboard shows page views recorded by the website');
