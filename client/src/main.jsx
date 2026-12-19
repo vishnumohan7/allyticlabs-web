@@ -5,11 +5,16 @@ import { RouterProvider } from 'react-router/dom';
 import { routes } from './app/router';
 import { reviveHydrationData } from './app/hydration';
 import { startAnalytics } from './lib/analytics';
+import { reportError, startErrorReporting } from './lib/errorReporting';
 
 import './styles/fonts.css';
 import './styles/global.css';
 
+startErrorReporting();
+
 const container = document.getElementById('root');
+// Errors that escape every error boundary (the route boundaries report their own).
+const rootOptions = { onUncaughtError: (error, info) => reportError(error, { componentStack: info?.componentStack }) };
 const app = (router) => (
   <StrictMode>
     <RouterProvider router={router} />
@@ -35,7 +40,7 @@ async function start() {
     removeServerHeadTags();
     // Browser-only pages (the admin area) and the Vite dev server.
     const router = createBrowserRouter(routes);
-    createRoot(container).render(app(router));
+    createRoot(container, rootOptions).render(app(router));
     startAnalytics(router);
     return;
   }
@@ -57,7 +62,7 @@ async function start() {
   const router = createBrowserRouter(routes);
   // Hydration mismatches are reported by React's default handler (and fail the smoke test).
   // (RootLayout marks hydration as finished once the hydrated tree has committed.)
-  hydrateRoot(container, app(router));
+  hydrateRoot(container, app(router), rootOptions);
   startAnalytics(router);
 }
 

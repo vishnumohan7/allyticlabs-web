@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { isRouteErrorResponse, Link, useRevalidator, useRouteError } from 'react-router';
 import { Seo } from '@/components/ui/Seo';
+import { reportError } from '@/lib/errorReporting';
 
 /** Error boundary for all page routes. Header and footer stay visible around it. */
 export default function RouteError() {
@@ -15,6 +17,10 @@ function ErrorScreen({ error }) {
   // ApiError messages are written for users ("Could not reach the server…"); anything else is a bug.
   const apiMessage = error?.name === 'ApiError' ? error.message : null;
   if (import.meta.env.DEV && !apiMessage) console.error(error);
+  // ApiErrors (network down, 5xx) are reported by the API itself; anything else is a front-end bug.
+  useEffect(() => {
+    if (!apiMessage) reportError(error, { route: window.location.pathname });
+  }, [error, apiMessage]);
   return (
     <section className="route-status">
       <Seo title="Something went wrong" noindex />

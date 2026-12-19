@@ -50,6 +50,12 @@ const schema = z
     // Uploaded images (resized + re-encoded) are stored here and served at /uploads.
     UPLOAD_DIR: z.string().default('.data/uploads'),
     UPLOAD_MAX_MB: z.coerce.number().positive().max(50).default(10),
+
+    // Optional error tracking (Sentry). Unset = off.
+    SENTRY_DSN: z.url().optional(),
+    SENTRY_ENVIRONMENT: z.string().optional(),
+    // Usually the git commit, so errors can be tied to a deploy.
+    SENTRY_RELEASE: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.DATABASE_URL) {

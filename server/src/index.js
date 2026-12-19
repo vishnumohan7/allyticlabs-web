@@ -6,9 +6,13 @@ import { createLogger } from './lib/logger.js';
 import { createUsersService } from './modules/auth/users.service.js';
 import { seedIfEmpty } from './seed/seed.js';
 import { createMailer } from './services/mailer.js';
+import { flushErrorReports, initErrorReporting } from './lib/errorReporting.js';
 
 const env = loadEnv();
 const logger = createLogger({ level: env.LOG_LEVEL, pretty: !env.isProd && !env.isTest });
+if (await initErrorReporting({ dsn: env.SENTRY_DSN, environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV, release: env.SENTRY_RELEASE })) {
+  logger.info('Error reporting enabled (Sentry)');
+}
 
 const database = await createDatabase({
   url: env.DATABASE_URL,
@@ -71,6 +75,7 @@ async function shutdown(signal, code = 0) {
   }, 10_000).unref();
   server.close(async () => {
     await database.close().catch((err) => logger.error({ err }, 'Error closing database'));
+    await flushErrorReports();
     clearTimeout(force);
     process.exit(code);
   });
