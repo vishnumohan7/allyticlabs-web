@@ -25,6 +25,14 @@ export function createSolutionsService(db) {
   return {
     list,
 
+    /** Published solution URLs with their last change, for the sitemap. */
+    sitemap: () =>
+      db
+        .select({ slug: solutions.slug, updatedAt: solutions.updatedAt })
+        .from(solutions)
+        .where(eq(solutions.isPublished, true))
+        .orderBy(asc(solutions.sortOrder), asc(solutions.id)),
+
     /** Full solution plus its position, previous/next (wrapping) and up to 3 related solutions. */
     async getBySlug(slug) {
       const [solution] = await db

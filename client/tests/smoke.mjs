@@ -113,6 +113,13 @@ try {
     check((await fetchHtml('/nope')).status === 404 && (await fetchHtml('/blog/nope')).status === 404, 'unknown pages answer 404');
     const moved = await fetchHtml('/solutions');
     check(moved.status === 301 && moved.headers.get('location') === '/#solutions', '/solutions redirects (301)');
+    const robots = await fetchHtml('/robots.txt');
+    check(robots.html.includes('Disallow: /admin') && robots.html.includes('Sitemap: https://allyticlabs.com/sitemap.xml'), 'robots.txt blocks /admin and points to the sitemap');
+    const sitemap = await fetchHtml('/sitemap.xml');
+    const locs = [...sitemap.html.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    check(sitemap.status === 200 && (sitemap.headers.get('content-type') ?? '').includes('xml'), 'sitemap.xml is served as XML');
+    check(locs.includes('https://allyticlabs.com/solutions/ai-document-processing') && locs.includes('https://allyticlabs.com/blog/ai-ml-mobile-apps') && locs.includes('https://allyticlabs.com/about'), 'sitemap lists pages, solutions and articles');
+    check(!locs.some((l) => l.includes('/admin')) && /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/.test(sitemap.html), 'sitemap has lastmod dates and no admin URLs');
     const admin = await fetchHtml('/admin/posts');
     check(admin.status === 200 && admin.html.includes('<div id="root"></div>') && admin.html.includes('noindex'), 'admin is served as a browser-only page');
   }

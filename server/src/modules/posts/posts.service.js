@@ -24,6 +24,14 @@ export function createPostsService(db) {
   const render = createMarkdownCache();
 
   return {
+    /** Live articles for the sitemap. Sample posts are placeholder text and are left out. */
+    sitemap: () =>
+      db
+        .select({ slug: posts.slug, category: posts.category, updatedAt: posts.updatedAt, publishedAt: posts.publishedAt })
+        .from(posts)
+        .where(and(isLive(), eq(posts.isSample, false)))
+        .orderBy(...newestFirst),
+
     /** Paginated summaries (no article body), plus the list of categories for filter chips. */
     async list({ category, q, featured, page = 1, limit = 12 } = {}) {
       const where = and(

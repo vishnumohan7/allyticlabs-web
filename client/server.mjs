@@ -13,6 +13,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import express from 'express';
 import compression from 'compression';
+import { buildRobots, buildSitemap } from './web/seo-files.mjs';
 
 const DEV = process.argv.includes('--dev');
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -21,6 +22,8 @@ if (existsSync(join(ROOT, '.env'))) process.loadEnvFile(join(ROOT, '.env'));
 const PORT = Number(process.env.PORT) || (DEV ? 5173 : 4173);
 const API_ORIGIN = (process.env.API_ORIGIN || process.env.API_PROXY_TARGET || 'http://localhost:5050').replace(/\/$/, '');
 const TRUST_PROXY = Number(process.env.TRUST_PROXY) || 0;
+// Public site address for the sitemap: the same variable the build uses for canonical URLs.
+const SITE_URL = (process.env.VITE_SITE_URL || 'https://allyticlabs.com').replace(/\/$/, '');
 
 const app = express();
 app.disable('x-powered-by');
@@ -64,6 +67,28 @@ function proxyToApi(req, res) {
 app.use(['/api', '/uploads'], proxyToApi);
 
 app.use(compression());
+
+/* ---------- robots.txt and sitemap.xml ---------- */
+
+app.get('/robots.txt', (_req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600').type('text/plain').send(buildRobots(SITE_URL));
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    const upstream = await fetch(`${API_ORIGIN}/api/sitemap`, {
+      headers: { accept: 'application/json', 'x-forwarded-for': forwardedFor(req) },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!upstream.ok) throw new Error(`API answered ${upstream.status}`);
+    const { data } = await upstream.json();
+    res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600').type('application/xml').send(buildSitemap(SITE_URL, data));
+  } catch (err) {
+    console.error(`[web] sitemap failed: ${err.message}`);
+    // 503 tells crawlers to come back later rather than drop the sitemap.
+    res.status(503).set('Retry-After', '300').type('text/plain').send('Sitemap temporarily unavailable');
+  }
+});
 
 /* ---------- Security headers for everything we serve ---------- */
 

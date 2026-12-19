@@ -169,6 +169,22 @@ describe('content collections', () => {
   });
 });
 
+describe('sitemap', () => {
+  it('lists published solutions and live, non-sample posts with their last change', async () => {
+    const res = await request(ctx.app).get('/api/sitemap');
+    expect(res.status).toBe(200);
+    const { solutions, posts: postRows } = res.body.data;
+    expect(solutions).toHaveLength(6);
+    expect(solutions[0]).toEqual({ slug: expect.any(String), updatedAt: expect.any(String) });
+    const [{ total: liveRealPosts }] = await ctx.database.db
+      .select({ total: count() })
+      .from(posts)
+      .where(eq(posts.isSample, false));
+    expect(postRows).toHaveLength(liveRealPosts);
+    expect(postRows.every((p) => p.slug && p.category && p.updatedAt)).toBe(true);
+  });
+});
+
 describe('enquiries', () => {
   it('stores a valid enquiry and emails the team', async () => {
     const res = await request(ctx.app).post('/api/enquiries').set('User-Agent', 'vitest').send(validEnquiry);

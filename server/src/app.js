@@ -14,6 +14,7 @@ import { createSessions } from './modules/auth/session.js';
 import { createUsersService } from './modules/auth/users.service.js';
 import { createContentService } from './modules/content/content.service.js';
 import { contentRouter } from './modules/content/content.routes.js';
+import { sitemapRouter } from './modules/content/sitemap.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { createLeadsService } from './modules/leads/leads.service.js';
 import { enquiriesRouter, newsletterRouter } from './modules/leads/leads.routes.js';
@@ -96,6 +97,7 @@ export function createApp({ env, database, logger, mailer, storage = createLocal
   api.use('/health', healthRouter({ database }));
   api.use('/solutions', solutionsRouter(services));
   api.use('/posts', postsRouter(services));
+  api.use('/sitemap', sitemapRouter(services));
   api.use('/', contentRouter(services));
   api.use('/enquiries', enquiriesRouter(services, { rateLimit }));
   api.use('/newsletter', newsletterRouter(services, { rateLimit }));
