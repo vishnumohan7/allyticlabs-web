@@ -11,6 +11,7 @@ import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { LogoMark } from '@/components/ui/Logo';
 import { Seo } from '@/components/ui/Seo';
+import { breadcrumbLd } from '@/lib/seo';
 import { StarIcon } from '@/components/ui/icons';
 import './about.css';
 
@@ -102,7 +103,12 @@ export default function AboutPage() {
   const { team } = useLoaderData();
   return (
     <>
-      <Seo title="About us" />
+      <Seo
+        title="About us"
+        description="Meet the AllyticLabs team: engineers, designers and data scientists in Kochi building AI-powered software for growing businesses."
+        image="about.jpg"
+        jsonLd={breadcrumbLd([['Home', '/'], ['About us', '/about']])}
+      />
       <PageHero crumbs={[{ label: 'About us' }]}>
         <div className="ph-grid">
           <div>

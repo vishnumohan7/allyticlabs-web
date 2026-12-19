@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 
 const API_TARGET = process.env.API_PROXY_TARGET || 'http://localhost:5050';
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
@@ -19,11 +19,16 @@ export default defineConfig({
     },
   },
   build: {
-    target: 'es2022',
+    // Two builds: the browser bundle (dist/client, with a manifest the server uses to add each
+    // page's CSS/JS) and the server-rendering entry (dist/server). See server.mjs.
+    outDir: isSsrBuild ? 'dist/server' : 'dist/client',
+    manifest: !isSsrBuild,
+    copyPublicDir: !isSsrBuild,
+    target: isSsrBuild ? 'node22' : 'es2022',
     // Images under 4 KB are inlined; everything else gets a content-hashed filename for long-term caching.
     assetsInlineLimit: 4096,
     cssCodeSplit: true,
-    rolldownOptions: {
+    rolldownOptions: isSsrBuild ? {} : {
       output: {
         // React + router change rarely; keeping them in their own chunk means app deploys
         // don't invalidate the browser's cached copy of the framework code.
@@ -33,4 +38,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

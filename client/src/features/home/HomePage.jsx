@@ -5,6 +5,7 @@ import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { CtaBanner } from '@/components/ui/CtaBanner';
 import { Seo } from '@/components/ui/Seo';
+import { organizationLd, websiteLd } from '@/lib/seo';
 import { Deferred } from '@/components/ui/Deferred';
 import { SolutionsGrid } from '@/features/solutions/SolutionsGrid';
 import { FeaturedPost } from '@/features/blog/PostCards';
@@ -32,7 +33,7 @@ export default function HomePage() {
 
   return (
     <>
-      <Seo />
+      <Seo jsonLd={[organizationLd(), websiteLd()]} />
       <Hero />
       <Stats />
       <AboutIntro />

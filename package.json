@@ -13,7 +13,9 @@
     "lint": "npm run lint -w client && npm run lint -w server",
     "test": "npm run test -w server",
     "dev:api": "npm run dev -w server",
-    "dev:web": "npm run dev -w client"
+    "dev:web": "npm run dev -w client",
+    "start": "npm run start -w client",
+    "dev:ssr": "concurrently -k -n api,web -c magenta,cyan \"npm run dev -w server\" \"npm run dev:ssr -w client\""
   },
   "engines": {
     "node": ">=22"

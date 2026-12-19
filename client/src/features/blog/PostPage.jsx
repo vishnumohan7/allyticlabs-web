@@ -7,6 +7,7 @@ import { useScrollFrame } from '@/hooks/useScrollFrame';
 import { Breadcrumbs } from '@/components/ui/PageHero';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { Seo } from '@/components/ui/Seo';
+import { articleLd, breadcrumbLd } from '@/lib/seo';
 import { PostCard, PostDate } from './PostCards';
 import './blog.css';
 
@@ -55,9 +56,19 @@ export default function PostPage() {
     links.forEach((a, i) => a.classList.toggle('on', i === current));
   });
 
+  const path = `/blog/${post.slug}`;
   return (
     <>
-      <Seo title={post.title} />
+      <Seo
+        title={post.title}
+        description={post.excerpt}
+        image={post.img}
+        type="article"
+        article={{ publishedTime: post.publishedAt ?? undefined, modifiedTime: post.updatedAt ?? undefined, section: post.category }}
+        // Sample posts are placeholder text: keep them out of search results until replaced.
+        noindex={post.isSample}
+        jsonLd={[articleLd(post, path), breadcrumbLd([['Home', '/'], ['Blog', '/blog'], [post.title, path]])]}
+      />
       <div className="read-prog" ref={progress} aria-hidden="true" />
       <section className="page-hero">
         <div className="ph-box art-box">

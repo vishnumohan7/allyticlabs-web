@@ -22,7 +22,7 @@ function nearestEdge(el, e) {
 }
 
 function SolutionCard({ solution, index, hidden, register }) {
-  const [viewRef, inView] = useInView();
+  const [viewRef, view] = useInView();
   const fx = useRef(null);
   const hovering = useRef(false);
   const [hover, setHover] = useState(false);
@@ -76,7 +76,7 @@ function SolutionCard({ solution, index, hidden, register }) {
     layer.style.transition = '';
   };
 
-  const cls = ['sc', 'rv', index % 3 ? `d${index % 3}` : '', inView && 'in', hover && 'on', hidden && 'hide'].filter(Boolean).join(' ');
+  const cls = ['sc', view !== 'static' && 'rv', index % 3 ? `d${index % 3}` : '', view === 'in' && 'in', hover && 'on', hidden && 'hide'].filter(Boolean).join(' ');
 
   return (
     <Link

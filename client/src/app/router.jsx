@@ -1,4 +1,4 @@
-import { createBrowserRouter, redirect } from 'react-router';
+import { data, redirect } from 'react-router';
 import RootLayout from './RootLayout';
 import RouteError, { NotFound } from './RouteError';
 import HomePage, { loader as homeLoader } from '@/features/home/HomePage';
@@ -12,9 +12,22 @@ const page = (importer) => async () => {
 };
 const adminLayout = () => import('@/admin/AdminLayout');
 
+// Public lazy pages, keyed by source path. The key doubles as the route's `handle.module`, which
+// the server looks up in Vite's build manifest to add that page's CSS and JS to the rendered HTML
+// (so server-rendered pages are styled before any script runs).
+const publicPages = import.meta.glob([
+  '/src/features/about/AboutPage.jsx',
+  '/src/features/solutions/SolutionPage.jsx',
+  '/src/features/blog/BlogPage.jsx',
+  '/src/features/blog/PostPage.jsx',
+]);
+const publicPage = (module) => ({ lazy: page(publicPages[module]), handle: { module: module.slice(1) } });
+
 // The home page ships in the main bundle (it's the landing page and LCP matters most there).
 // Every other page is a lazy route: its JS + CSS chunk downloads on first navigation.
-export const router = createBrowserRouter([
+// Public routes are rendered on the server (src/entry-server.jsx) and hydrated in the browser;
+// the admin area is browser-only.
+export const routes = [
   {
     id: 'root',
     path: '/',
@@ -30,12 +43,13 @@ export const router = createBrowserRouter([
         ErrorBoundary: RouteError,
         children: [
           { index: true, Component: HomePage, loader: homeLoader },
-          { path: 'about', lazy: page(() => import('@/features/about/AboutPage')) },
-          { path: 'solutions', loader: () => redirect('/#solutions') },
-          { path: 'solutions/:slug', lazy: page(() => import('@/features/solutions/SolutionPage')) },
-          { path: 'blog', lazy: page(() => import('@/features/blog/BlogPage')) },
-          { path: 'blog/:slug', lazy: page(() => import('@/features/blog/PostPage')) },
-          { path: '*', Component: NotFound },
+          { path: 'about', ...publicPage('/src/features/about/AboutPage.jsx') },
+          { path: 'solutions', loader: () => redirect('/#solutions', 301) },
+          { path: 'solutions/:slug', ...publicPage('/src/features/solutions/SolutionPage.jsx') },
+          { path: 'blog', ...publicPage('/src/features/blog/BlogPage.jsx') },
+          { path: 'blog/:slug', ...publicPage('/src/features/blog/PostPage.jsx') },
+          // Thrown (not rendered) so the server answers with a real 404 status.
+          { path: '*', loader: () => { throw data('Not found', { status: 404 }); }, Component: NotFound },
         ],
       },
     ],
@@ -61,4 +75,4 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+];

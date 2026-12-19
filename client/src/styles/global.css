@@ -8,7 +8,7 @@
   --coral: #EE9479; --peach: #F2B49A; --rose: #D9C3BC; --mist: #AEB6C0; --mist-50: #E7EAEE;
   --ink: #1F262C; --ink-2: #34404A; --muted: #56616B; --line: #E1E2E5; --bg: #F5F3F1; --white: #fff; --coral-text: #B4482E;
   --r-lg: 32px; --r-md: 24px; --r-sm: 14px; --max: 1200px;
-  --display: 'Inter Tight', system-ui, sans-serif; --body: Inter, system-ui, sans-serif;
+  --display: 'Inter Tight', 'Inter Tight Fallback', system-ui, sans-serif; --body: Inter, 'Inter Fallback', system-ui, sans-serif;
   --ease: cubic-bezier(.2, .7, .2, 1);
 }
 

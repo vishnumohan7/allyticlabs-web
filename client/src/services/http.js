@@ -6,6 +6,15 @@
 
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
+// During server-side rendering there is no page origin to resolve relative URLs against, so the
+// SSR entry points requests at the API directly and adds per-request headers (the visitor's IP,
+// so the API rate-limits visitors individually rather than the web server as a whole).
+let server = null;
+/** SSR only: `{ baseUrl, headers: () => object }`. */
+export function configureServerRequests(config) {
+  server = config;
+}
+
 export class ApiError extends Error {
   constructor(message, { status = 0, code = 'NETWORK_ERROR', details } = {}) {
     super(message);
@@ -28,9 +37,9 @@ const FALLBACK_MESSAGES = {
   500: 'Something went wrong on our side. Please try again shortly.',
 };
 
-/** Performs a request and returns the parsed `{ data, meta }` envelope. */
 export const API_BASE = BASE_URL;
 
+/** Performs a request and returns the parsed `{ data, meta }` envelope. */
 export async function request(path, { method = 'GET', body, signal, timeout = 15000, cache } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new DOMException('Request timed out', 'TimeoutError')), timeout);
@@ -40,9 +49,11 @@ export async function request(path, { method = 'GET', body, signal, timeout = 15
   try {
     // FormData (file uploads) sets its own multipart Content-Type; everything else is JSON.
     const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
-    const res = await fetch(`${BASE_URL}/api${path}`, {
+    const headers = body && !isForm ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' };
+    if (server) Object.assign(headers, server.headers?.());
+    const res = await fetch(`${server ? server.baseUrl : BASE_URL}/api${path}`, {
       method,
-      headers: body && !isForm ? { 'Content-Type': 'application/json', Accept: 'application/json' } : { Accept: 'application/json' },
+      headers,
       body: body ? (isForm ? body : JSON.stringify(body)) : undefined,
       cache,
       signal: controller.signal,

@@ -8,6 +8,7 @@ import { Reveal } from '@/components/ui/Reveal';
 import { SectionHead } from '@/components/ui/SectionHead';
 import { CtaBanner } from '@/components/ui/CtaBanner';
 import { Seo } from '@/components/ui/Seo';
+import { breadcrumbLd, serviceLd } from '@/lib/seo';
 import { StarIcon } from '@/components/ui/icons';
 import './solution-page.css';
 
@@ -22,7 +23,12 @@ export default function SolutionPage() {
 
   return (
     <>
-      <Seo title={s.title} />
+      <Seo
+        title={s.title}
+        description={s.summary}
+        image={s.img}
+        jsonLd={[serviceLd(s, `/solutions/${s.slug}`), breadcrumbLd([['Home', '/'], ['Solutions', '/#solutions'], [s.title, `/solutions/${s.slug}`]])]}
+      />
       <PageHero crumbs={[{ label: 'Solutions', to: '/#solutions' }, { label: s.title }]}>
         <div className="ph-grid">
           <div>

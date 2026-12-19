@@ -44,16 +44,17 @@ process.on('exit', stopAll);
 await start(
   process.execPath,
   ['src/index.js'],
-  { cwd: SERVER_DIR, env: { ...process.env, NODE_ENV: 'development', PORT: String(API_PORT), PGLITE_DIR: ':memory:', LOG_LEVEL: 'info', DATABASE_URL: '', CORS_ORIGINS: BASE, UPLOAD_DIR: uploadDir, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME: 'Smoke Admin' } },
+  // TRUST_PROXY=1: the web server forwards each visitor's IP, as in production.
+  { cwd: SERVER_DIR, env: { ...process.env, NODE_ENV: 'development', PORT: String(API_PORT), PGLITE_DIR: ':memory:', LOG_LEVEL: 'info', DATABASE_URL: '', CORS_ORIGINS: BASE, TRUST_PROXY: '1', UPLOAD_DIR: uploadDir, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME: 'Smoke Admin' } },
   (out) => out.includes('listening') || out.includes(String(API_PORT)),
   'api',
 );
-// Website: `vite preview` proxies /api to the API above (preview inherits server.proxy).
+// Website: the production web server (server-side rendering + /api pass-through to the API above).
 await start(
-  'npx',
-  ['vite', 'preview', '--port', String(PORT), '--strictPort'],
-  { env: { ...process.env, API_PROXY_TARGET: `http://localhost:${API_PORT}` } },
-  (out) => out.includes(String(PORT)),
+  process.execPath,
+  ['server.mjs'],
+  { cwd: join(dirname(fileURLToPath(import.meta.url)), '..'), env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), API_ORIGIN: `http://localhost:${API_PORT}` } },
+  (out) => out.includes('listening'),
   'web',
 );
 
@@ -78,13 +79,52 @@ const routes = [
   ['/totally/unknown', 'Page not found.', 'Page not found — AllyticLabs'],
 ];
 
+/** Fetches a page's raw HTML, as a crawler without JavaScript would see it. */
+const fetchHtml = async (path) => {
+  const res = await fetch(BASE + path, { redirect: 'manual' });
+  return { status: res.status, html: await res.text(), headers: res.headers };
+};
+const attr = (html, re) => html.match(re)?.[1];
+
 try {
+  console.log('Server rendering');
+  {
+    const home = await fetchHtml('/');
+    check(home.status === 200 && /<h1[^>]*aria-label="Transform your business with AI"/.test(home.html), 'home page HTML contains the headline (no JavaScript needed)');
+    check(/<div id="root"><a class="skip-link"/.test(home.html), 'page content is rendered inside #root');
+    check((home.html.match(/class="sc[ "]/g) ?? []).length === 6 && home.html.includes('class="tst"'), 'deferred sections (solutions, testimonials) are in the HTML');
+    check(home.html.includes('window.__staticRouterHydrationData='), 'hydration data is embedded');
+    check(/<head>[\s\S]*<title>AllyticLabs — AI-powered IT services<\/title>[\s\S]*<\/head>/.test(home.html), 'title is in <head>');
+    check(attr(home.html, /<link rel="canonical" href="([^"]+)"/) === 'https://allyticlabs.com/', 'home has a canonical URL');
+    check(home.html.includes('"@type":"Organization"'), 'home has Organization JSON-LD');
+    check(/<link rel="preload" href="\/assets\/inter-tight-latin-wght-normal-[^"]+\.woff2" as="font"/.test(home.html), 'hero font is preloaded');
+    check((home.headers.get('cache-control') ?? '').includes('max-age=0') && Boolean(home.headers.get('etag')), 'HTML is revalidated with an ETag');
+
+    const post = await fetchHtml('/blog/ai-ml-mobile-apps');
+    check(post.html.includes('<meta property="og:type" content="article"/>') && post.html.includes('"@type":"BlogPosting"'), 'article has og:type=article and BlogPosting JSON-LD');
+    check(/<meta property="og:image" content="https:\/\/allyticlabs\.com\/assets\/[^"]+"/.test(post.html), 'article og:image is an absolute URL');
+    check(/<head>[\s\S]*<link rel="stylesheet" crossorigin href="\/assets\/blog-[^"]+\.css">[\s\S]*<\/head>/.test(post.html), 'lazy page CSS is linked in <head> (no unstyled flash)');
+    check(post.html.includes('<h2 id='), 'article body is in the HTML');
+
+    const sol = await fetchHtml('/solutions/ai-document-processing');
+    check(sol.html.includes('"@type":"Service"') && sol.html.includes('"@type":"BreadcrumbList"'), 'solution has Service + breadcrumb JSON-LD');
+    check((await fetchHtml('/blog?q=ai')).html.includes('<meta name="robots" content="noindex, follow"/>'), 'search results are noindex');
+    check((await fetchHtml('/blog?category=Security')).html.includes('href="https://allyticlabs.com/blog?category=Security"'), 'category view has its own canonical URL');
+    check((await fetchHtml('/nope')).status === 404 && (await fetchHtml('/blog/nope')).status === 404, 'unknown pages answer 404');
+    const moved = await fetchHtml('/solutions');
+    check(moved.status === 301 && moved.headers.get('location') === '/#solutions', '/solutions redirects (301)');
+    const admin = await fetchHtml('/admin/posts');
+    check(admin.status === 200 && admin.html.includes('<div id="root"></div>') && admin.html.includes('noindex'), 'admin is served as a browser-only page');
+  }
+
   console.log('Routes');
   for (const [path, h1, title] of routes) {
     await page.goto(BASE + path, { waitUntil: 'networkidle' });
     const text = (await page.locator('h1').first().getAttribute('aria-label')) ?? (await page.locator('h1').first().innerText());
     check(text.replace(/\s+/g, ' ').trim().toLowerCase() === h1.toLowerCase(), `${path} renders h1 "${h1}"`);
     if (title) check((await page.title()) === title, `${path} title is "${title}"`);
+    const heads = await page.evaluate(() => [document.querySelectorAll('title').length, document.querySelectorAll('meta[name="description"]').length, document.querySelectorAll('link[rel="canonical"]').length]);
+    check(heads[0] === 1 && heads[1] === 1 && heads[2] <= 1, `${path} has a single title/description/canonical after hydration (${heads})`);
     if (SHOTS) {
       // Scroll through so scroll-triggered reveals fire before the full-page capture.
       await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 400) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } });
@@ -107,9 +147,13 @@ try {
   check((await page.locator('.bgrid .bcard').count()) === 3, 'post shows 3 related articles');
 
   console.log('Resilience');
+  // The first page load is rendered on the server; break the API for the browser's next navigation.
+  await page.goto(BASE + '/about', { waitUntil: 'networkidle' });
   expectingErrors = true;
   await page.route('**/api/case-studies', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":{"code":"UNAVAILABLE","message":"Down for maintenance."}}' }));
-  await page.goto(BASE + '/', { waitUntil: 'networkidle' });
+  await page.locator('header a.logo').click();
+  await page.waitForURL(BASE + '/');
+  await page.locator('#work .load-error').waitFor({ timeout: 5000 }).catch(() => {});
   check((await page.locator('#work .load-error').count()) === 1, 'a failing section shows its own error');
   check((await page.locator('.sc').count()) === 6, 'the rest of the page still renders');
   await page.unroute('**/api/case-studies');
@@ -155,6 +199,7 @@ try {
   await page.locator('header .nav').getByRole('link', { name: 'Blog' }).click();
   await page.waitForURL('**/blog');
   check((await page.locator('h1').innerText()).toLowerCase().includes('insights'), 'header Blog link navigates client-side');
+  check((await page.locator('link[rel="canonical"]').getAttribute('href')) === 'https://allyticlabs.com/blog' && (await page.locator('link[rel="canonical"]').count()) === 1, 'client-side navigation updates the canonical URL');
   await page.locator('header .nav').getByRole('link', { name: 'Contact' }).click();
   await page.waitForURL('**/#contact');
   await page.waitForTimeout(600);

@@ -17,7 +17,7 @@ function ErrorScreen({ error }) {
   if (import.meta.env.DEV && !apiMessage) console.error(error);
   return (
     <section className="route-status">
-      <Seo title="Something went wrong" />
+      <Seo title="Something went wrong" noindex />
       <div className="box">
         <span className="eyebrow">Error</span>
         <h1>Something went wrong.</h1>
@@ -36,7 +36,7 @@ function ErrorScreen({ error }) {
 export function NotFound() {
   return (
     <section className="route-status">
-      <Seo title="Page not found" />
+      <Seo title="Page not found" noindex />
       <div className="box">
         <span className="eyebrow">404</span>
         <h1>Page not found.</h1>

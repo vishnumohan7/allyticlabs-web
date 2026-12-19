@@ -31,6 +31,14 @@ export async function loader({ request }) {
   return { ...result, featured, filters };
 }
 
+const blogQuery = ({ category, page }) => {
+  const s = new URLSearchParams();
+  if (category) s.set('category', category);
+  if (page > 1) s.set('page', String(page));
+  const str = s.toString();
+  return str ? `?${str}` : '';
+};
+
 const withParams = (prev, changes) => {
   const next = new URLSearchParams(prev);
   for (const [key, value] of Object.entries(changes)) {
@@ -55,7 +63,13 @@ export default function BlogPage() {
 
   return (
     <>
-      <Seo title={page > 1 ? `Blog — page ${page}` : 'Blog'} />
+      <Seo
+        title={[filters.category, 'Blog', page > 1 && `page ${page}`].filter(Boolean).join(' — ')}
+        description="Practical articles on AI, machine learning, software, web and mobile development from the AllyticLabs team."
+        // Category and page views are real listings; free-text search results are not worth indexing.
+        path={`/blog${blogQuery(filters)}`}
+        noindex={Boolean(filters.q)}
+      />
       <PageHero crumbs={[{ label: 'Blog' }]}>
         <h1 style={{ maxWidth: 900 }}>Insights &amp; articles</h1>
         <p className="lead">Ideas, guides and lessons from our work in AI, software and digital growth.</p>

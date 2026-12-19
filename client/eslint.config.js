@@ -21,7 +21,7 @@ export default [
       'react-refresh/only-export-components': ['warn', { allowConstantExport: true, allowExportNames: ['loader', 'action', 'logoutAction', 'Component', 'ErrorBoundary'] }],
     },
   },
-  { files: ['vite.config.js', 'eslint.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['vite.config.js', 'eslint.config.js', 'server.mjs'], languageOptions: { globals: globals.node } },
   // Smoke tests run in Node but also pass callbacks into the browser page.
   { files: ['tests/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 ];

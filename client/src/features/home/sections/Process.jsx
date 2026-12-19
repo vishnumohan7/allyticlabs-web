@@ -46,7 +46,7 @@ export function Process() {
                 alt={i === active ? s.alt : ''}
                 width="960"
                 height="720"
-                loading={i === 0 ? 'eager' : 'lazy'}
+                loading="lazy"
                 decoding="async"
               />
             ))}

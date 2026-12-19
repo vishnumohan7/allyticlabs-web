@@ -22,6 +22,9 @@ export function clearContentCache() {
 }
 
 function cached(path, select) {
+  // On the server every request fetches fresh data: a shared cache there would leak one
+  // visitor's timing into another's and hide admin edits for up to TTL_MS.
+  if (import.meta.env.SSR) return request(path).then(select);
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.promise;
 
