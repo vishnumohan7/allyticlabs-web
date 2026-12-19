@@ -5,7 +5,8 @@
 //   npm run dev:ssr                    development with Vite (hot reload + SSR)
 //
 // Environment: PORT (4173), API_ORIGIN (http://localhost:5050), TRUST_PROXY (0: number of proxies
-// in front of this server, e.g. 1 behind a load balancer).
+// in front of this server, e.g. 1 behind a load balancer). See client/.env.example.
+import { createHash } from 'node:crypto';
 import http from 'node:http';
 import https from 'node:https';
 import { existsSync, readFileSync } from 'node:fs';
@@ -25,11 +26,40 @@ const TRUST_PROXY = Number(process.env.TRUST_PROXY) || 0;
 // Public site address for the sitemap: the same variable the build uses for canonical URLs.
 const SITE_URL = (process.env.VITE_SITE_URL || 'https://allyticlabs.com').replace(/\/$/, '');
 
+// Optional error tracking for server-side render failures (Sentry); off without SENTRY_DSN.
+let sentry = null;
+if (process.env.SENTRY_DSN) {
+  sentry = await import('@sentry/node');
+  sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.SENTRY_ENVIRONMENT || process.env.NODE_ENV || 'production',
+    release: process.env.SENTRY_RELEASE || undefined,
+    sendDefaultPii: false,
+    tracesSampleRate: 0,
+  });
+}
+
+/** One JSON line per event on stdout/stderr (what hosting platforms collect). */
+const log = (level, msg, fields = {}) =>
+  (level === 'error' ? console.error : console.log)(JSON.stringify({ time: new Date().toISOString(), level, msg, ...fields }));
+
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', TRUST_PROXY);
 
-app.get('/healthz', (_req, res) => res.type('text').send('ok'));
+// Liveness: the process is up. Readiness: it can render pages (the API and its database answer).
+// Point uptime monitoring at /readyz.
+app.get('/healthz', (_req, res) => res.set('Cache-Control', 'no-store').type('text').send('ok'));
+app.get('/readyz', async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
+  try {
+    const api = await fetch(`${API_ORIGIN}/api/health`, { signal: AbortSignal.timeout(5000) });
+    const body = await api.json().catch(() => ({}));
+    res.status(api.ok ? 200 : 503).json({ status: api.ok ? 'ok' : 'degraded', api: body?.data ?? body });
+  } catch (err) {
+    res.status(503).json({ status: 'unavailable', error: err.message });
+  }
+});
 
 /* ---------- API pass-through ---------- */
 
@@ -57,7 +87,7 @@ function proxyToApi(req, res) {
     },
   );
   upstream.on('error', (err) => {
-    console.error(`[web] API request failed: ${err.message}`);
+    log('error', 'API request failed', { path: req.originalUrl, error: err.message });
     if (res.headersSent) return res.destroy();
     res.status(502).json({ error: { code: 'BAD_GATEWAY', message: 'The server is unavailable. Please try again shortly.' } });
   });
@@ -84,7 +114,7 @@ app.get('/sitemap.xml', async (req, res) => {
     const { data } = await upstream.json();
     res.set('Cache-Control', 'public, max-age=300, stale-while-revalidate=3600').type('application/xml').send(buildSitemap(SITE_URL, data));
   } catch (err) {
-    console.error(`[web] sitemap failed: ${err.message}`);
+    log('error', 'sitemap failed', { error: err.message });
     // 503 tells crawlers to come back later rather than drop the sitemap.
     res.status(503).set('Retry-After', '300').type('text/plain').send('Sitemap temporarily unavailable');
   }
@@ -92,12 +122,59 @@ app.get('/sitemap.xml', async (req, res) => {
 
 /* ---------- Security headers for everything we serve ---------- */
 
-app.use((_req, res, next) => {
+app.use((req, res, next) => {
   res.set({
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    'X-Frame-Options': 'SAMEORIGIN',
+    'X-Frame-Options': 'DENY',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Cross-Origin-Opener-Policy': 'same-origin',
+  });
+  // HTTPS only from here on. req.secure honours X-Forwarded-Proto from TRUST_PROXY proxies.
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
+  next();
+});
+
+// Content-Security-Policy for HTML pages. Scripts: our own files, plus the page's inline hydration
+// data by hash (hashes, unlike nonces, stay valid when a CDN caches the page). Styles allow inline
+// because React renders style attributes. Images may come from https: (article images by URL).
+const originOf = (url) => {
+  try {
+    return url ? new URL(url).origin : '';
+  } catch {
+    return '';
+  }
+};
+const EXTRA_ORIGINS = [originOf(process.env.VITE_API_URL), originOf(process.env.VITE_SENTRY_DSN)].filter(Boolean).join(' ');
+// Inline <script> bodies that execute (JSON-LD data blocks don't, so CSP ignores them).
+const inlineScripts = (html) =>
+  [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).filter(Boolean);
+const sha256 = (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
+function contentSecurityPolicy(inlineScripts, secure) {
+  return [
+    "default-src 'self'",
+    `script-src 'self' ${inlineScripts.map(sha256).join(' ')}`.trim(),
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self'",
+    `connect-src 'self' ${EXTRA_ORIGINS}`.trim(),
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+    ...(secure ? ['upgrade-insecure-requests'] : []),
+  ].join('; ');
+}
+// Vite's dev server injects its own inline scripts, so the policy is production-only.
+const setCsp = (req, res, inlineScripts = []) => !DEV && res.set('Content-Security-Policy', contentSecurityPolicy(inlineScripts, req.secure));
+
+// Access log for pages (assets and API calls are left to the CDN / API logs).
+app.use((req, res, next) => {
+  if (req.path.startsWith('/assets/') || req.path === '/healthz') return next();
+  const start = process.hrtime.bigint();
+  res.on('finish', () => {
+    const ms = Number(process.hrtime.bigint() - start) / 1e6;
+    log(res.statusCode >= 500 ? 'error' : 'info', 'request', { method: req.method, path: req.originalUrl, status: res.statusCode, ms: Math.round(ms) });
   });
   next();
 });
@@ -160,6 +237,7 @@ const SHELL_HEAD = '<!--ssr-head--><title>AllyticLabs</title><meta name="robots"
 
 async function sendShell(req, res, status = 200) {
   const template = await getTemplate(req.originalUrl);
+  setCsp(req, res);
   res.status(status).set('Cache-Control', 'no-store').type('html').send(fill(template, { head: SHELL_HEAD }));
 }
 
@@ -185,6 +263,7 @@ app.get('/{*path}', async (req, res, next) => {
       body: result.body,
       data: result.script,
     });
+    setCsp(req, res, inlineScripts(html));
     // Always revalidate (ETag → 304 when unchanged); a CDN may keep it briefly and refresh in the background.
     res
       .status(result.status)
@@ -194,7 +273,8 @@ app.get('/{*path}', async (req, res, next) => {
   } catch (err) {
     if (controller.signal.aborted) return undefined;
     vite?.ssrFixStacktrace(err);
-    console.error('[web] render failed:', err);
+    log('error', 'render failed', { path: req.originalUrl, error: err.stack ?? String(err) });
+    sentry?.captureException(err, { extra: { path: req.path } });
     // The browser can still render the page (and show a proper error if the API is down).
     return sendShell(req, res, 500).catch(next);
   }
@@ -202,6 +282,30 @@ app.get('/{*path}', async (req, res, next) => {
 
 app.use((req, res) => res.status(405).type('text').send('Method not allowed'));
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`[web] ${DEV ? 'development' : 'production'} server listening on http://localhost:${PORT} (API: ${API_ORIGIN})`);
 });
+server.on('error', (err) => {
+  log('error', err.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Set PORT to a free port.` : 'server failed to start', { error: err.message });
+  process.exit(1);
+});
+// Idle connections outlive typical load-balancer timeouts (60s), avoiding sporadic 502s.
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+
+// Graceful shutdown: stop accepting connections, let in-flight requests finish (max 10s).
+let stopping = false;
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    log('info', `${signal} received, shutting down`);
+    setTimeout(() => process.exit(1), 10_000).unref();
+    server.close(async () => {
+      await sentry?.flush(2000);
+      process.exit(0);
+    });
+    server.closeIdleConnections();
+    vite?.close();
+  });
+}

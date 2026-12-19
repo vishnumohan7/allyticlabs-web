@@ -41,6 +41,21 @@ export async function settleLoaderData(loaderData) {
   return out;
 }
 
+/**
+ * Server: puts the settled values back into `loaderData` so <Await> renders them straight away.
+ * (A pending promise makes React stream the section later, with an inline script to swap it in.)
+ * Failed values stay as promises: <Await> renders their error state.
+ */
+export function applySettled(loaderData, settled) {
+  for (const [routeId, value] of Object.entries(settled)) {
+    const target = loaderData[routeId];
+    if (!target || typeof target !== 'object' || Array.isArray(target)) continue;
+    for (const [key, v] of Object.entries(value ?? {})) {
+      if (isThenable(target[key]) && !(v && typeof v === 'object' && DEFERRED_ERROR in v)) target[key] = v;
+    }
+  }
+}
+
 /** Server: route errors in the shape React Router's browser router understands (plus ApiError). */
 export function serializeErrors(errors) {
   if (!errors) return null;

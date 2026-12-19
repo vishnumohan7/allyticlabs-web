@@ -6,7 +6,7 @@ import { StrictMode } from 'react';
 import { prerenderToNodeStream } from 'react-dom/static';
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from 'react-router';
 import { routes } from './app/router';
-import { scriptSafeJson, serializeErrors, settleLoaderData } from './app/hydration';
+import { applySettled, scriptSafeJson, serializeErrors, settleLoaderData } from './app/hydration';
 import { configureServerRequests } from './services/http';
 
 const requestContext = new AsyncLocalStorage();
@@ -56,6 +56,7 @@ export async function render(request, { forwardedFor } = {}) {
     // Settle deferred data first so the rendered HTML is complete (crawlers and no-JS visitors
     // get every section) and the browser can hydrate without refetching.
     const loaderData = await settleLoaderData(context.loaderData);
+    applySettled(context.loaderData, loaderData);
     const hydrationData = { loaderData, actionData: context.actionData, errors: serializeErrors(context.errors) };
 
     const router = createStaticRouter(handler.dataRoutes, context);

@@ -61,11 +61,17 @@ try {
     check(/<div id="root"><a class="skip-link"/.test(home.html), 'page content is rendered inside #root');
     check((home.html.match(/class="sc[ "]/g) ?? []).length === 6 && home.html.includes('class="tst"'), 'deferred sections (solutions, testimonials) are in the HTML');
     check(home.html.includes('window.__staticRouterHydrationData='), 'hydration data is embedded');
+    check(!/\$RC|<template/.test(home.html), 'sections are rendered in place (no streamed swap scripts)');
     check(/<head>[\s\S]*<title>AllyticLabs — AI-powered IT services<\/title>[\s\S]*<\/head>/.test(home.html), 'title is in <head>');
     check(attr(home.html, /<link rel="canonical" href="([^"]+)"/) === 'https://allyticlabs.com/', 'home has a canonical URL');
     check(home.html.includes('"@type":"Organization"'), 'home has Organization JSON-LD');
     check(/<link rel="preload" href="\/assets\/inter-tight-latin-wght-normal-[^"]+\.woff2" as="font"/.test(home.html), 'hero font is preloaded');
     check((home.headers.get('cache-control') ?? '').includes('max-age=0') && Boolean(home.headers.get('etag')), 'HTML is revalidated with an ETag');
+    const csp = home.headers.get('content-security-policy') ?? '';
+    check(/script-src 'self' 'sha256-[^']+'/.test(csp) && csp.includes("frame-ancestors 'none'") && csp.includes("object-src 'none'"), 'HTML has a hash-based Content-Security-Policy');
+    check(home.headers.get('x-frame-options') === 'DENY' && home.headers.get('x-content-type-options') === 'nosniff', 'HTML has security headers');
+    const ready = await fetchHtml('/readyz');
+    check(ready.status === 200 && JSON.parse(ready.html).status === 'ok', '/readyz reports the API and database as up');
 
     const post = await fetchHtml('/blog/ai-ml-mobile-apps');
     check(post.html.includes('<meta property="og:type" content="article"/>') && post.html.includes('"@type":"BlogPosting"'), 'article has og:type=article and BlogPosting JSON-LD');

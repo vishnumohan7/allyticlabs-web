@@ -9,6 +9,9 @@ import { Await, useAsyncError, useRevalidator } from 'react-router';
  *   <Deferred resolve={promise} minHeight={420} label="case studies">{(data) => …}</Deferred>
  */
 export function Deferred({ resolve, children, minHeight = 0, label = 'this section', fallback, compact = false }) {
+  // Already-resolved data (server render, and hydrating its HTML): render it directly. Going through
+  // Suspense would make the server stream the section and swap it in with an inline script.
+  if (typeof resolve?.then !== 'function') return children(resolve);
   const placeholder = fallback ?? <div className="deferred-ph" style={{ minHeight }} aria-busy="true" />;
   return (
     <Suspense fallback={placeholder}>
