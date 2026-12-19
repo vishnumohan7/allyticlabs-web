@@ -11,7 +11,8 @@
 @keyframes breathe { 50% { transform: scale(1.07) } }
 .orbit:hover .ring, .orbit:hover .face span { animation-play-state: paused }
 .manifesto { font-family: var(--display); font-weight: 600; font-size: clamp(28px, 3.6vw, 48px); line-height: 1.2; letter-spacing: -.02em; max-width: 1050px; margin-top: 22px }
-.manifesto span { opacity: .16; transition: opacity .25s }
+/* Unlit words stay readable: 55% ink is 3.5:1 on the page background (large-text minimum 3:1). */
+.manifesto span { opacity: .55; transition: opacity .25s }
 .manifesto span.lit { opacity: 1 }
 .pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
 .pillar { background: #fff; border-radius: 24px; padding: 34px; display: flex; flex-direction: column; gap: 12px; position: relative; overflow: hidden }

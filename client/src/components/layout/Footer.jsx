@@ -32,7 +32,7 @@ export function Footer() {
               </div>
             </div>
             <div>
-              <h4>Solutions</h4>
+              <h2>Solutions</h2>
               {solutions && (
                 <Deferred resolve={solutions} label="solutions" compact fallback={<ul aria-busy="true" />}>
                   {(list) => (
@@ -46,13 +46,13 @@ export function Footer() {
               )}
             </div>
             <div>
-              <h4>Company</h4>
+              <h2>Company</h2>
               <ul>
                 {FOOTER_COMPANY_LINKS.map((l) => <li key={l.label}><FooterLink {...l} /></li>)}
               </ul>
             </div>
             <div>
-              <h4>Newsletter</h4>
+              <h2>Newsletter</h2>
               <p className="ft-nl-copy">Trends, tips and insights on AI and digital growth. Subscribe and get 20% off your first project.</p>
               <NewsletterForm />
             </div>

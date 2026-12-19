@@ -104,6 +104,7 @@ export default function BlogPage() {
           <p className="note">Posts marked Sample are placeholders that show the layout. Replace them with your own articles.</p>
 
           <div className={`blog-results${loading ? ' is-loading' : ''}`} aria-busy={loading}>
+            <h2 className="sr-only">Articles</h2>
             {featured && <FeaturedPost post={featured} className="feat" eager />}
 
             <p className="sr-only" aria-live="polite">

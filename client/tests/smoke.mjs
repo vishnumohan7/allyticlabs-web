@@ -2,19 +2,13 @@
 // build of the website, then loads every route and exercises the key interactions end to end.
 // Usage: npm run build && npm run test:smoke   (uses the locally installed Google Chrome; set SMOKE_CHANNEL to override)
 // Optional: SMOKE_SHOTS=/some/dir to save full-page screenshots.
-import { spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { startStack } from './stack.mjs';
 
-const PORT = 4179;
-const API_PORT = 5059;
-const BASE = `http://localhost:${PORT}`;
 const ADMIN_EMAIL = 'smoke-admin@example.com';
 const ADMIN_PASSWORD = 'smoke-test-password-123';
-const SERVER_DIR = join(dirname(fileURLToPath(import.meta.url)), '../../server');
 const SHOTS = process.env.SMOKE_SHOTS;
 const failures = [];
 const check = (cond, msg) => {
@@ -22,41 +16,11 @@ const check = (cond, msg) => {
   console.log(`${cond ? '  ✓' : '  ✗'} ${msg}`);
 };
 
-const children = [];
-const start = (cmd, args, opts, ready, label) => {
-  const child = spawn(cmd, args, { stdio: 'pipe', ...opts });
-  children.push(child);
-  child.stderr.on('data', (d) => process.stderr.write(`[${label}] ${d}`));
-  return new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error(`${label} did not start`)), 30000);
-    child.on('exit', (code) => reject(new Error(`${label} exited early (code ${code})`)));
-    child.stdout.on('data', (d) => ready(d.toString()) && (clearTimeout(t), resolve()));
-  });
-};
-const uploadDir = mkdtempSync(join(tmpdir(), 'allyticlabs-smoke-uploads-'));
-const stopAll = () => {
-  children.forEach((c) => c.kill());
-  rmSync(uploadDir, { recursive: true, force: true });
-};
-process.on('exit', stopAll);
-
-// API: migrated and seeded on start; nothing is written to disk. Rate limits stay on (as in production).
-await start(
-  process.execPath,
-  ['src/index.js'],
-  // TRUST_PROXY=1: the web server forwards each visitor's IP, as in production.
-  { cwd: SERVER_DIR, env: { ...process.env, NODE_ENV: 'development', PORT: String(API_PORT), PGLITE_DIR: ':memory:', LOG_LEVEL: 'info', DATABASE_URL: '', CORS_ORIGINS: BASE, TRUST_PROXY: '1', UPLOAD_DIR: uploadDir, ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME: 'Smoke Admin' } },
-  (out) => out.includes('listening') || out.includes(String(API_PORT)),
-  'api',
-);
-// Website: the production web server (server-side rendering + /api pass-through to the API above).
-await start(
-  process.execPath,
-  ['server.mjs'],
-  { cwd: join(dirname(fileURLToPath(import.meta.url)), '..'), env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT), API_ORIGIN: `http://localhost:${API_PORT}` } },
-  (out) => out.includes('listening'),
-  'web',
-);
+const { base: BASE, stop: stopAll } = await startStack({
+  port: 4179,
+  apiPort: 5059,
+  apiEnv: { ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME: 'Smoke Admin' },
+});
 
 // A regular desktop user agent, set on the browser itself (a per-context override doesn't cover
 // beacons sent while a page unloads): the API doesn't count "HeadlessChrome" visits in analytics.
@@ -150,7 +114,7 @@ try {
   check((await page.locator('#work .case:not(.cta):not(.case-ph)').count()) === 3, 'home shows 3 case studies');
   check((await page.locator('.tst blockquote').count()) === 1 && (await page.locator('.tst .dots button').count()) === 2, 'home shows the testimonial carousel (2 quotes)');
   check((await page.locator('#insights .post h3').count()) === 1, 'home shows the featured post');
-  check((await page.locator('footer h4:text("Solutions") + ul li').count()) === 5, 'footer lists 5 solutions');
+  check((await page.locator('footer h2:text("Solutions") + ul li').count()) === 5, 'footer lists 5 solutions');
   await page.goto(BASE + '/about', { waitUntil: 'networkidle' });
   check((await page.locator('.team .tm').count()) === 8, 'about page shows 8 team members');
   await page.goto(BASE + '/blog/ai-ml-mobile-apps', { waitUntil: 'networkidle' });

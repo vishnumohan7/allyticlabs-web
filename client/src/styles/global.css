@@ -26,7 +26,8 @@ button { font: inherit; cursor: pointer }
 .skip-link:focus { top: 16px }
 
 .wrap { max-width: var(--max); margin: 0 auto; padding: 0 32px }
-.eyebrow { display: inline-block; color: var(--coral-text); font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase }
+.eyebrow { display: inline-block; color: var(--coral-text); font-family: var(--body); font-size: 13px; font-weight: 600; line-height: inherit; letter-spacing: .14em; text-transform: uppercase }
+h2.eyebrow { display: block; width: fit-content }
 .h2 { font-size: clamp(34px, 4.2vw, 52px) }
 .lead { color: var(--muted); font-size: 18px }
 .section { padding: 120px 0 }

@@ -157,14 +157,36 @@ _Changed from MongoDB to PostgreSQL at the user's request; the stack is now PERN
 - [x] 57 server tests (auth, roles, CSRF/Origin, rate limit, CRUD, validation, Markdown sanitising, uploads, CSV)
 - [x] Smoke test 68 checks, incl. the full admin workflow in Chrome: sign in, validation, upload, preview, create, edit, publish, enquiries, delete, sign out
 
-## Phase 5: SEO and performance hardening
-- [ ] Prerender/SSR the public pages (React Router framework mode or prerender at build time)
-- [ ] Per-page meta description, Open Graph/Twitter tags, canonical URLs, JSON-LD (Organization, Article)
-- [ ] `sitemap.xml` generated from the content
-- [ ] Responsive images: AVIF/WebP + `srcset` (banner is 246 KB today)
-- [ ] Preload the main hero font; drop unused weights
-- [ ] Lighthouse CI budget: performance ≥ 95, accessibility = 100, CLS < 0.05
-- [ ] Analytics (privacy-friendly) and Core Web Vitals reporting
+## Phase 5: SEO and performance hardening ✅
+**Server-side rendering**
+- [x] Public pages server-rendered by an Express web server (`client/server.mjs`) using React Router's static handler; same route table and loaders as the browser
+- [x] Data that loads lazily (`<Await>` sections) is settled on the server: full HTML for crawlers and no-JS visitors; the browser hydrates without refetching (section errors included)
+- [x] Each page's lazy CSS/JS linked from the Vite manifest (no unstyled flash); real `404` / `301` status codes
+- [x] Entrance animations keep server HTML visible (no hidden hero, no delayed LCP); hydration mismatches fail the smoke test
+- [x] Admin area stays browser-only (`noindex`); `npm run dev:ssr` for server rendering during development
+
+**SEO**
+- [x] Per-page title, meta description, canonical URL, Open Graph + Twitter tags (`article:*` for posts)
+- [x] JSON-LD: Organization, WebSite, Service, BlogPosting, BreadcrumbList
+- [x] `noindex` for search results, sample posts and error pages; category views have their own canonical
+- [x] `sitemap.xml` (pages, blog categories, solutions, articles with `lastmod`) and `robots.txt` generated from the content
+
+**Performance**
+- [x] Responsive images: AVIF + WebP at several widths with `srcset`/`sizes` (banner art 246 KB JPG → 20 KB AVIF; blog covers 120 KB → 17 KB)
+- [x] Uploaded images also saved at 480 and 960px for `srcset`
+- [x] Variable fonts: 2 files instead of 6 (≈ 93 KB vs ≈ 140 KB), metric-matched fallbacks, hero font preloaded
+- [x] HTML served with ETag revalidation; hashed assets cached for a year; basic security headers
+
+**Budget**
+- [x] `npm run test:lighthouse`: performance ≥ 95, accessibility = 100, best practices ≥ 95, SEO = 100, CLS < 0.05 on mobile and desktop
+- [x] Result: 100 / 100 / 100 / 100 and CLS 0 on all five main pages (LCP ≈ 0.8–1.1 s simulated mobile)
+- [x] Fixed along the way: heading order (footer, about, blog), manifesto contrast, article CTA contrast
+
+**Analytics**
+- [x] Privacy-friendly page views and field Core Web Vitals sent to our own API: no cookies, IPs, user agents or IDs; DNT/GPC respected; bots, error pages and admin excluded; 13-month retention
+- [x] Admin dashboard: traffic (7/30/90 days), top pages, referrers, devices, p75 vitals with Good / Needs improvement / Poor
+
+**Tests**: 74 API tests (+17), 108 browser smoke checks (+40), Lighthouse budget script.
 
 ## Phase 6: Deployment and operations
 - [ ] Dockerfiles (client static/nginx or CDN; API on Node)

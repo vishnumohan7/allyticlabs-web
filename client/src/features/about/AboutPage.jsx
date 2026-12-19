@@ -126,7 +126,7 @@ export default function AboutPage() {
 
       <section className="section">
         <div className="wrap">
-          <span className="eyebrow">Who we are</span>
+          <h2 className="eyebrow">Who we are</h2>
           <Manifesto />
         </div>
       </section>

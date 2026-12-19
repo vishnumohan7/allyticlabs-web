@@ -46,7 +46,7 @@
 .prose-body > h2:first-child { margin-top: 0 }
 .prose h3 { font-size: 22px; margin: 32px 0 10px; scroll-margin-top: 110px }
 .prose ol { font-size: 18px; line-height: 1.7; padding-left: 22px; color: #2F3036; margin: 0 0 18px }
-.prose a { color: var(--coral-text); text-decoration: underline; text-underline-offset: 3px }
+.prose a:not(.btn) { color: var(--coral-text); text-decoration: underline; text-underline-offset: 3px }
 .prose img { max-width: 100%; height: auto; border-radius: 16px; margin: 12px 0 24px }
 .prose code { font-size: .9em; background: rgba(31, 38, 44, .06); padding: 2px 6px; border-radius: 6px }
 .prose pre { background: var(--ink); color: #fff; padding: 18px 20px; border-radius: 14px; overflow-x: auto; margin: 0 0 18px }

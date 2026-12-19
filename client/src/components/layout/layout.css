@@ -21,7 +21,7 @@ footer { padding: 16px }
 .ft .logo { font-size: 23px; color: #fff; --m1: #EE9479; --m2: #F6C7B2; --m3: #C3CBD3; --m4: #E3E8EC; --fold: #1F262C }
 .ft-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 40px }
 .ft-about { color: #C5CDD4; margin-top: 14px; max-width: 300px }
-.ft h4 { margin: 0 0 16px; font-family: var(--display); font-weight: 600; font-size: 16px; color: var(--peach) }
+.ft h2 { margin: 0 0 16px; font-family: var(--display); font-weight: 600; font-size: 16px; color: var(--peach) }
 .ft ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; color: #C5CDD4; font-size: 15px }
 .ft ul a:hover { color: #fff }
 .ft-nl-copy { color: #C5CDD4; font-size: 15px }
