@@ -21,7 +21,10 @@ const ROOT = dirname(fileURLToPath(import.meta.url));
 // client/.env (optional): variables already set in the environment win.
 if (existsSync(join(ROOT, '.env'))) process.loadEnvFile(join(ROOT, '.env'));
 const PORT = Number(process.env.PORT) || (DEV ? 5173 : 4173);
-const API_ORIGIN = (process.env.API_ORIGIN || process.env.API_PROXY_TARGET || 'http://localhost:5050').replace(/\/$/, '');
+// A bare "host:port" (e.g. a Render private service's internal address) means plain HTTP.
+const API_ORIGIN = (process.env.API_ORIGIN || process.env.API_PROXY_TARGET || 'http://localhost:5050')
+  .replace(/^(?!https?:\/\/)/, 'http://')
+  .replace(/\/$/, '');
 const TRUST_PROXY = Number(process.env.TRUST_PROXY) || 0;
 // Public site address for the sitemap: the same variable the build uses for canonical URLs.
 const SITE_URL = (process.env.VITE_SITE_URL || 'https://allyticlabs.com').replace(/\/$/, '');
@@ -174,7 +177,7 @@ app.use((req, res, next) => {
   const start = process.hrtime.bigint();
   res.on('finish', () => {
     const ms = Number(process.hrtime.bigint() - start) / 1e6;
-    log(res.statusCode >= 500 ? 'error' : 'info', 'request', { method: req.method, path: req.originalUrl, status: res.statusCode, ms: Math.round(ms) });
+    log(res.statusCode >= 500 ? 'error' : 'info', 'request', { method: req.method, path: req.originalUrl, status: res.statusCode, ms: Math.round(ms), ip: req.ip });
   });
   next();
 });

@@ -1,0 +1,102 @@
+# Render Blueprint: the website (public), the API (private network only), PostgreSQL and a disk for
+# uploaded images. In the Render dashboard: New → Blueprint → pick this repository.
+# You will be asked for the values marked `sync: false`. See docs/DEPLOYMENT.md ("Render").
+#
+# Everything runs in Singapore, the Render region closest to Kochi. The region can't be changed
+# after creation, so edit all three `region:` lines first if most visitors are elsewhere.
+
+databases:
+  - name: allyticlabs-db
+    plan: basic-256mb
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: allyticlabs
+    user: allyticlabs
+    # No public access: only services in this Render account can connect (internal network).
+    ipAllowList: []
+
+services:
+  # API: private service, reachable only by the website at its internal address.
+  - type: pserv
+    name: allyticlabs-api
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerContext: .
+    dockerfilePath: ./server/Dockerfile
+    # Deploy only commits whose GitHub checks (CI) passed.
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [server/**, package.json, package-lock.json]
+    # Uploaded images. (A service with a disk restarts in place, so deploys have a few seconds of downtime.)
+    disk:
+      name: uploads
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "5050"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: allyticlabs-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      # The public site address, e.g. https://allyticlabs-web.onrender.com, later https://allyticlabs.com
+      # (comma-separate both while switching domains).
+      - key: CORS_ORIGINS
+        sync: false
+      # Render's load balancer + the website's web server.
+      - key: TRUST_PROXY
+        value: "2"
+      # Load the site content into the new, empty database (does nothing once there is content).
+      - key: DB_SEED_IF_EMPTY
+        value: "true"
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production
+      # Enquiry emails (optional; without SMTP_HOST they are only logged).
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: ENQUIRY_NOTIFY_TO
+        sync: false
+
+  # Website: server-rendered pages + assets; forwards /api and /uploads to the API.
+  - type: web
+    name: allyticlabs-web
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerContext: .
+    dockerfilePath: ./client/Dockerfile
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths: [client/**, package.json, package-lock.json]
+    envVars:
+      # Internal "host:port" of the API.
+      - key: API_ORIGIN
+        fromService:
+          type: pserv
+          name: allyticlabs-api
+          property: hostport
+      # The public site address (same as the API's CORS_ORIGINS). Also passed to the Docker build,
+      # so change it → redeploy (canonical URLs and the sitemap use it).
+      - key: VITE_SITE_URL
+        sync: false
+      - key: TRUST_PROXY
+        value: "1"
+      # Error tracking (optional): VITE_SENTRY_DSN for the browser (build time), SENTRY_DSN for server rendering.
+      - key: VITE_SENTRY_DSN
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: SENTRY_ENVIRONMENT
+        value: production

@@ -62,7 +62,7 @@ docker compose exec api node src/scripts/users.js create --email you@allyticlabs
 | `DATABASE_URL` | **Required.** `postgres://…`; add `DATABASE_SSL=true` for most managed databases. |
 | `SESSION_SECRET` | **Required.** At least 32 random characters (`openssl rand -hex 32`). Changing it signs everyone out. |
 | `CORS_ORIGINS` | **Required.** The public site address(es), comma-separated, e.g. `https://allyticlabs.com`. Also used to reject cross-site admin requests. |
-| `TRUST_PROXY` | Number of proxies in front of the API, counting the web server: usually `1` (web → api), `2` if the API is also behind a load balancer. |
+| `TRUST_PROXY` | The web server's `TRUST_PROXY` + 1 (the web server adds itself to `X-Forwarded-For`): `1` without a load balancer (as in Docker Compose), `2` when the website is behind one (Render). |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`, `ENQUIRY_NOTIFY_TO` | Enquiry notification emails. Without `SMTP_HOST` they are only logged. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Creates the first admin when there are no users. Remove afterwards. |
 | `UPLOAD_DIR` | Default `/data/uploads` in the image. Mount a persistent volume at `/data`. |
@@ -71,7 +71,42 @@ docker compose exec api node src/scripts/users.js create --email you@allyticlabs
 
 Never commit real values: set them in the hosting platform's secret settings.
 
-## First deployment (any Docker host)
+## Render (recommended)
+
+`render.yaml` describes the whole setup as a Render Blueprint: the website (public web service), the API
+(private service, reachable only over Render's internal network, with a 1 GB disk for uploads) and
+PostgreSQL 17 (no public access), all in Singapore. Approximate cost: 2 × Starter ($7) + Postgres
+basic-256mb (~$6) + disk ($0.25) per month.
+
+1. Push CI first so Render's "deploy when checks pass" has checks to wait for (see below).
+2. Render dashboard → **New → Blueprint** → connect GitHub → choose this repository → **Apply**.
+   When asked for values:
+   - `VITE_SITE_URL` (web) and `CORS_ORIGINS` (api): `https://allyticlabs-web.onrender.com` for now (the
+     address Render shows for the web service, if the name was free).
+   - `SENTRY_*`, `VITE_SENTRY_DSN` and `SMTP_*`/`MAIL_FROM`/`ENQUIRY_NOTIFY_TO`: leave empty until you have them.
+   `SESSION_SECRET` is generated, `DATABASE_URL` and `API_ORIGIN` are wired automatically.
+3. First deploy: the API migrates the database and loads the site content. Then create your admin
+   account in the API's **Shell** tab:
+   ```bash
+   node src/scripts/users.js create --email you@allyticlabs.com --name "Your Name" --role admin
+   ```
+4. Check `https://<web>.onrender.com/readyz` (should say `"db":"up"`), then sign in at `/admin`.
+5. Check the client IP in the web service's logs (`"msg":"request"` lines, `ip` field): it should be
+   your own public IP. If it shows a `10.x`/Render address instead, raise `TRUST_PROXY` on web by one
+   (and on the API to web + 1).
+6. Custom domain: web service → **Settings → Custom Domains** → add `allyticlabs.com` and
+   `www.allyticlabs.com`, create the DNS records Render shows; certificates are automatic. Then set
+   `VITE_SITE_URL=https://allyticlabs.com` (web, redeploy so the build picks it up) and
+   `CORS_ORIGINS=https://allyticlabs.com` (api).
+7. Uptime: add `https://allyticlabs.com/readyz` to an uptime monitor (Better Stack or UptimeRobot,
+   free tiers). Render's own health check uses `/healthz`.
+
+Deploys: each service deploys automatically after a push to `main` once CI passes (`autoDeployTrigger:
+checksPass`), and only when its own files changed (`buildFilter`). Roll back from the service's
+**Events** page. Postgres backups: Render keeps daily backups (point-in-time recovery on paid plans);
+disks get daily snapshots.
+
+## First deployment (any other Docker host)
 
 1. Create the PostgreSQL database and note its connection string.
 2. Deploy **api** from `server/Dockerfile` (build context: repository root) with the variables above,
