@@ -37,6 +37,7 @@ export const auth = {
 };
 
 export const stats = () => adminRequest('/admin/stats').then((r) => r.data);
+export const analytics = (days = 30) => adminRequest(`/admin/analytics?days=${days}`).then((r) => r.data);
 
 /** CRUD for posts, solutions, case-studies, testimonials, team. */
 export const content = {

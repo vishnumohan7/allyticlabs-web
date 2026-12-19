@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { bigint, boolean, check, doublePrecision, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 // Shared columns -------------------------------------------------------------
 const id = () => integer('id').primaryKey().generatedAlwaysAsIdentity();
@@ -153,5 +153,45 @@ export const newsletterSubscribers = pgTable(
     // Emails are stored lower-cased by the service; the index enforces uniqueness.
     uniqueIndex('newsletter_subscribers_email_key').on(t.email),
     check('newsletter_status_check', sql`${t.status} in ('subscribed', 'unsubscribed')`),
+  ],
+);
+
+// Analytics (Phase 5) ----------------------------------------------------------
+// Privacy-friendly by design: no cookies, no IP addresses, no user agents, no visitor IDs.
+// A row says "someone viewed /blog/x from google.com on a phone", nothing more.
+
+const DEVICES = sql`('mobile', 'tablet', 'desktop')`;
+
+export const pageViews = pgTable(
+  'page_views',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    path: text('path').notNull(),
+    // Host of an external referrer only (e.g. "www.google.com"); null for direct/internal visits.
+    referrerHost: text('referrer_host'),
+    device: text('device').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('page_views_created_at_idx').on(t.createdAt),
+    check('page_views_device_check', sql`${t.device} in ${DEVICES}`),
+  ],
+);
+
+/** Core Web Vitals reported by visitors' browsers (field data, not lab scores). */
+export const webVitals = pgTable(
+  'web_vitals',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    name: text('name').notNull(),
+    value: doublePrecision('value').notNull(),
+    path: text('path').notNull(),
+    device: text('device').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('web_vitals_name_created_at_idx').on(t.name, t.createdAt),
+    check('web_vitals_name_check', sql`${t.name} in ('LCP', 'INP', 'CLS', 'FCP', 'TTFB')`),
+    check('web_vitals_device_check', sql`${t.device} in ${DEVICES}`),
   ],
 );

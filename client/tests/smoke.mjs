@@ -58,7 +58,10 @@ await start(
   'web',
 );
 
-const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL || 'chrome', headless: true });
+// A regular desktop user agent, set on the browser itself (a per-context override doesn't cover
+// beacons sent while a page unloads): the API doesn't count "HeadlessChrome" visits in analytics.
+const userAgent = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const browser = await chromium.launch({ channel: process.env.SMOKE_CHANNEL || 'chrome', headless: true, args: [`--user-agent=${userAgent}`] });
 const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
 const page = await context.newPage();
 const errors = [];
@@ -269,6 +272,14 @@ try {
   check((await page.locator('h1').innerText()).startsWith('Welcome back'), 'signs in to the dashboard');
   check((await page.locator('.adm-stat', { hasText: 'Published posts' }).locator('b').innerText()) === '6', 'dashboard shows post counts');
   check((await page.locator('.adm-stat', { hasText: 'New enquiries' }).locator('b').innerText()) === '1', 'dashboard shows the new enquiry from the contact form');
+  check(Number((await page.locator('.adm-traffic-sum b').first().innerText()).replace(/\D/g, '')) > 10, 'dashboard shows page views recorded by the website');
+  check((await page.locator('.adm-ranked', { hasText: 'Top pages' }).locator('li').count()) >= 5, 'dashboard lists top pages');
+  check(!(await page.locator('.adm-ranked', { hasText: 'Top pages' }).innerText()).includes('/totally/unknown'), 'error pages are not counted as page views');
+  check((await page.locator('.adm-vitals li:not(.none)').count()) >= 2, 'dashboard shows Core Web Vitals from real page loads');
+  await page.locator('.adm-range').getByRole('link', { name: '7 days' }).click();
+  await page.waitForURL('**/admin?days=7');
+  await page.locator('.adm-bars span').nth(6).waitFor({ timeout: 5000 }).catch(() => {});
+  check((await page.locator('.adm-bars span').count()) === 7, 'traffic period can be switched to 7 days');
   if (SHOTS) await page.screenshot({ path: join(SHOTS, 'admin_dashboard.png'), fullPage: true });
 
   await page.locator('.adm-side nav').getByRole('link', { name: 'Posts' }).click();

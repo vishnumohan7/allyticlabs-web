@@ -11,15 +11,21 @@ import { uploadsRouter } from './uploads.routes.js';
 
 /**
  * /api/admin — everything requires a signed-in user.
- *   editor + admin: content (posts, solutions, case studies, testimonials, team), uploads, preview
+ *   editor + admin: content (posts, solutions, case studies, testimonials, team), uploads, preview,
+ *                   site analytics
  *   admin only:     enquiries, newsletter subscribers
  */
-export function adminRouter({ db, storage }, { uploadMaxBytes }) {
+export function adminRouter({ db, storage, analytics }, { uploadMaxBytes }) {
   const router = Router();
   router.use(noStore, requireAuth);
 
   router.get('/stats', async (req, res) => {
     res.json({ data: await dashboardStats(db, { includeLeads: req.user.role === 'admin' }) });
+  });
+
+  // Site traffic and Core Web Vitals (anonymous, aggregated).
+  router.get('/analytics', validate({ query: z.object({ days: z.coerce.number().pipe(z.union([z.literal(7), z.literal(30), z.literal(90)])).default(30) }) }), async (req, res) => {
+    res.json({ data: await analytics.summary({ days: req.valid.query.days }) });
   });
 
   for (const [path, resource] of Object.entries(RESOURCES)) {

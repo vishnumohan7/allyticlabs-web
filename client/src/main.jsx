@@ -4,6 +4,7 @@ import { createBrowserRouter, matchRoutes } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { routes } from './app/router';
 import { reviveHydrationData } from './app/hydration';
+import { startAnalytics } from './lib/analytics';
 
 import './styles/fonts.css';
 import './styles/global.css';
@@ -33,7 +34,9 @@ async function start() {
   if (!hydrationData) {
     removeServerHeadTags();
     // Browser-only pages (the admin area) and the Vite dev server.
-    createRoot(container).render(app(createBrowserRouter(routes)));
+    const router = createBrowserRouter(routes);
+    createRoot(container).render(app(router));
+    startAnalytics(router);
     return;
   }
 
@@ -55,6 +58,7 @@ async function start() {
   // Hydration mismatches are reported by React's default handler (and fail the smoke test).
   // (RootLayout marks hydration as finished once the hydrated tree has committed.)
   hydrateRoot(container, app(router));
+  startAnalytics(router);
 }
 
 start();

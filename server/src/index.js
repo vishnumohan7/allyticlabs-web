@@ -1,5 +1,6 @@
 import { loadEnv } from './config/env.js';
 import { createApp } from './app.js';
+import { createAnalyticsService } from './modules/analytics/analytics.service.js';
 import { createDatabase } from './db/client.js';
 import { createLogger } from './lib/logger.js';
 import { createUsersService } from './modules/auth/users.service.js';
@@ -45,6 +46,16 @@ server.on('error', async (err) => {
   await database.close().catch(() => {});
   process.exit(1);
 });
+// Analytics retention: delete page views / vitals older than ~13 months, at start and daily.
+const analytics = createAnalyticsService(database.db);
+const pruneAnalytics = () =>
+  analytics
+    .prune()
+    .then((n) => n && logger.info(`Pruned ${n} old analytics rows`))
+    .catch((err) => logger.error({ err }, 'Analytics pruning failed'));
+pruneAnalytics();
+setInterval(pruneAnalytics, 24 * 3_600_000).unref();
+
 // Keep idle connections open slightly longer than typical load balancers (60s) to avoid 502s.
 server.keepAliveTimeout = 65_000;
 server.headersTimeout = 66_000;

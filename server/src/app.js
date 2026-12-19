@@ -15,6 +15,8 @@ import { createUsersService } from './modules/auth/users.service.js';
 import { createContentService } from './modules/content/content.service.js';
 import { contentRouter } from './modules/content/content.routes.js';
 import { sitemapRouter } from './modules/content/sitemap.routes.js';
+import { createAnalyticsService } from './modules/analytics/analytics.service.js';
+import { metricsRouter } from './modules/analytics/analytics.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { createLeadsService } from './modules/leads/leads.service.js';
 import { enquiriesRouter, newsletterRouter } from './modules/leads/leads.routes.js';
@@ -40,6 +42,7 @@ export function createApp({ env, database, logger, mailer, storage = createLocal
     solutions: createSolutionsService(database.db),
     posts: createPostsService(database.db),
     content: createContentService(database.db),
+    analytics: createAnalyticsService(database.db),
     leads: createLeadsService(database.db, { mailer, notifyTo: env.ENQUIRY_NOTIFY_TO, logger }),
   };
 
@@ -91,7 +94,7 @@ export function createApp({ env, database, logger, mailer, storage = createLocal
   const api = express.Router();
   if (rateLimit) {
     const message = 'Too many requests. Please slow down and try again shortly.';
-    api.use(limiter({ windowMs: 15 * 60_000, limit: 300, message, skip: (req) => req.path.startsWith('/admin/') }));
+    api.use(limiter({ windowMs: 15 * 60_000, limit: 300, message, skip: (req) => req.path.startsWith('/admin/') || req.path === '/metrics' }));
     api.use('/admin', limiter({ windowMs: 15 * 60_000, limit: 1500, message }));
   }
   api.use('/health', healthRouter({ database }));
@@ -101,6 +104,7 @@ export function createApp({ env, database, logger, mailer, storage = createLocal
   api.use('/', contentRouter(services));
   api.use('/enquiries', enquiriesRouter(services, { rateLimit }));
   api.use('/newsletter', newsletterRouter(services, { rateLimit }));
+  api.use('/metrics', metricsRouter(services, { rateLimit }));
 
   // Signed-in area: session cookie → req.user, and state changes must come from our own sites.
   const signedIn = [sameOrigin(env.CORS_ORIGINS), loadUser(services)];
